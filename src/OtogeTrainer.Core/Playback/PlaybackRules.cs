@@ -120,7 +120,7 @@ public static class Timecode
     }
 }
 
-/// <summary>사이드 버튼 · 단축키로 이전/다음 북마크로 건너뛰는 규칙. (SPEC §6.6)</summary>
+/// <summary>재생 중 동작 키로 이전/다음 북마크로 건너뛰는 규칙. (SPEC §6.6)</summary>
 public static class BookmarkNavigation
 {
     /// <summary>

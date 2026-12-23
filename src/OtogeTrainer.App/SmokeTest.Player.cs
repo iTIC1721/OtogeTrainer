@@ -73,7 +73,7 @@ internal sealed partial class SmokeTest
         d = await StepsDelta(50.0, -1, 5, 0, jumpFirst: false);
         Check(d == -5, "역방향 5연속 (간격 0ms)", $"Δ{d:+0;-0;0}");
         d = await StepsDelta(50.0, -1, 5, 25, jumpFirst: false);
-        Check(d == -5, "역방향 5연속 (간격 25ms, 우클릭 드래그 속도)", $"Δ{d:+0;-0;0}");
+        Check(d == -5, "역방향 5연속 (간격 25ms, 키를 누르고 있는 속도)", $"Δ{d:+0;-0;0}");
         d = await StepsDelta(50.0, -1, 3, 0, jumpFirst: false) ;
         var back = await StepsDelta(50.0 - 3 / 60.0, +1, 3, 0, jumpFirst: false);
         Check(d == -3 && back == 3, "역방향 3 → 정방향 3 왕복", $"Δ{d:+0;-0;0} / Δ{back:+0;-0;0}");

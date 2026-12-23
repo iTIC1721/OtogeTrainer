@@ -17,7 +17,7 @@ public sealed class MpvMediaEngine : IMediaEngine
     private static readonly TimeSpan SeekSettleTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(1);
 
-    /// <summary>한꺼번에 쌓아 둘 수 있는 프레임 스텝 수. 빠른 드래그 뒤 한참 따라오는 일을 막는다.</summary>
+    /// <summary>한꺼번에 쌓아 둘 수 있는 프레임 스텝 수. 키를 오래 누른 뒤 한참 따라오는 일을 막는다.</summary>
     private const int MaxPendingSteps = 30;
 
     private readonly MpvClient _mpv = new();
@@ -202,7 +202,7 @@ public sealed class MpvMediaEngine : IMediaEngine
     ///   역방향 5연속 (간격 25ms)   →  -2 만 반영
     /// </code>
     /// <para>
-    /// 우클릭 드래그로 프레임을 되감는 동작이 정확히 이 경우라, 이전 시크가 끝난 것을 확인한 뒤에
+    /// 프레임 뒤로 키를 누르고 있으면 정확히 이 경우라, 이전 시크가 끝난 것을 확인한 뒤에
     /// 다음 스텝을 보낸다.
     /// </para>
     /// </summary>
