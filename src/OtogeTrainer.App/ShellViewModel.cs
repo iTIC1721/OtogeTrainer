@@ -49,6 +49,11 @@ public sealed partial class ShellViewModel : ObservableObject
         Player.AudioSettingsChanged += (_, _) => SaveSettingsSoon();
         OffsetPresets.Changed += (_, _) => SaveSettingsSoon();   // 이름을 치는 동안 매 글자 쓰지 않게
 
+        Library.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(LibraryViewModel.Sort) or nameof(LibraryViewModel.Layout)) SaveSettingsSoon();
+        };
+
         // 녹화를 막 끝내고 돌아오면 파일이 아직 마무리되는 중일 수 있다. 라이브러리를 보고 있는 동안 다시 확인한다.
         _pendingRescan = new System.Windows.Threading.DispatcherTimer { Interval = PendingRescanDelay };
         _pendingRescan.Tick += (_, _) =>
@@ -276,14 +281,14 @@ public sealed partial class ShellViewModel : ObservableObject
     private void SaveSettings()
     {
         _audioSaveDelay.Stop();
-        try { _settings.Save(KeyMap, Player.Volume, Player.IsMuted, OffsetPresets); }
+        try { _settings.Save(KeyMap, Player.Volume, Player.IsMuted, OffsetPresets, Library.Sort, Library.Layout); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Notice = $"설정을 저장하지 못했습니다: {ex.Message}";
         }
     }
 
-    /// <summary>앱 종료 직전. 위치와 썸네일, 아직 쓰지 않은 볼륨 설정을 남긴다.</summary>
+    /// <summary>앱 종료 직전. 위치와 썸네일, 아직 쓰지 않은 설정을 남긴다.</summary>
     public Task ShutdownAsync()
     {
         if (_audioSaveDelay.IsEnabled) SaveSettings();

@@ -20,6 +20,9 @@ namespace OtogeTrainer.App.Library;
 /// </summary>
 public sealed partial class LibraryViewModel : ObservableObject
 {
+    /// <summary>처음 켰을 때의 정렬. 그 뒤로는 마지막에 고른 것을 따른다. (D-13)</summary>
+    public const VideoSort DefaultSort = VideoSort.RecentlyAdded;
+
     /// <summary>한 번에 읽는 카드 수. 나머지는 목록을 내리면 이어서 읽는다.</summary>
     public const int PageSize = 200;
 
@@ -40,7 +43,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     private bool _suppressSearchRefresh;
     private bool _suppressDirectoryRefresh;
 
-    public LibraryViewModel(IVideoLibrary library, AppPaths paths, TimeProvider? clock = null)
+    public LibraryViewModel(IVideoLibrary library, AppPaths paths, TimeProvider? clock = null,
+        VideoSort sort = DefaultSort, LibraryLayout layout = LibraryLayout.Large)
     {
         _library = library;
         _paths = paths;
@@ -49,11 +53,21 @@ public sealed partial class LibraryViewModel : ObservableObject
 
         Sorts =
         [
-            new SortOption(VideoSort.RecentlyPlayed, "최근 재생") { IsSelected = true },
             new SortOption(VideoSort.RecentlyAdded, "최근 추가"),
+            new SortOption(VideoSort.RecentlyPlayed, "최근 재생"),
             new SortOption(VideoSort.Title, "제목"),
             new SortOption(VideoSort.MostPlayed, "많이 재생"),
         ];
+        Layouts =
+        [
+            new LayoutOption(LibraryLayout.Large, "큰 카드", "view-large"),
+            new LayoutOption(LibraryLayout.Small, "작은 카드", "view-small"),
+            new LayoutOption(LibraryLayout.List, "목록", "view-list"),
+        ];
+
+        _sort = sort;
+        _layout = layout;
+        MarkSelectedOptions();
     }
 
     public ObservableCollection<VideoCardItem> Videos { get; } = [];
@@ -74,10 +88,22 @@ public sealed partial class LibraryViewModel : ObservableObject
     public DirectoryTree Tree { get; private set; } = new([]);
     public ObservableCollection<TagChip> Tags { get; } = [];
     public IReadOnlyList<SortOption> Sorts { get; }
+    public IReadOnlyList<LayoutOption> Layouts { get; }
 
     [ObservableProperty] private string _searchText = "";
     [ObservableProperty] private string? _selectedTag;
-    [ObservableProperty] private VideoSort _sort = VideoSort.RecentlyPlayed;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortLabel))]
+    private VideoSort _sort;
+
+    /// <summary>보기 방식. 같은 목록을 다르게 그릴 뿐이라 다시 읽지 않는다. (D-13)</summary>
+    [ObservableProperty] private LibraryLayout _layout;
+
+    public string SortLabel => Sorts.First(s => s.Sort == Sort).Label;
+
+    /// <summary>목록 보기의 마지막 칸 이름. 정렬 기준이 되는 값을 보여 준다.</summary>
+    [ObservableProperty] private string _sortColumnHeader = "";
 
     /// <summary>라이브러리에 영상이 하나도 없다 — 첫 실행 안내를 띄운다.</summary>
     [ObservableProperty] private bool _isEmpty = true;
@@ -229,6 +255,12 @@ public sealed partial class LibraryViewModel : ObservableObject
         Tree = tree;
         ShowHero(last);
         _shownQuery = query;
+        SortColumnHeader = query.Sort switch
+        {
+            VideoSort.RecentlyAdded => "추가한 날",
+            VideoSort.MostPlayed => "재생 횟수",
+            _ => "마지막 재생",
+        };
         Videos.Clear();
         AddCards(items, filtered);
 
@@ -296,7 +328,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             // 검색 결과는 여러 디렉토리에서 오므로 어디 있는지 적어 준다
             var location = filtered && item.Video.DirectoryId != CurrentDirectoryId ? Tree.DisplayPath(item.Video.DirectoryId) : "";
-            Videos.Add(new VideoCardItem(item, _paths.ThumbnailFor(item.Video.Fingerprint), now, location)
+            Videos.Add(new VideoCardItem(item, _paths.ThumbnailFor(item.Video.Fingerprint), now, location, sort: _shownQuery?.Sort ?? Sort)
             {
                 IsSelected = _selection.Contains(item.Video.Id),
             });
@@ -353,12 +385,23 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     partial void OnSortChanged(VideoSort value)
     {
-        foreach (var option in Sorts) option.IsSelected = option.Sort == value;
+        MarkSelectedOptions();
         _ = RefreshAsync();
+    }
+
+    partial void OnLayoutChanged(LibraryLayout value) => MarkSelectedOptions();
+
+    private void MarkSelectedOptions()
+    {
+        foreach (var option in Sorts) option.IsSelected = option.Sort == Sort;
+        foreach (var option in Layouts) option.IsSelected = option.Layout == Layout;
     }
 
     [RelayCommand]
     private void SelectSort(SortOption option) => Sort = option.Sort;
+
+    [RelayCommand]
+    private void SelectLayout(LayoutOption option) => Layout = option.Layout;
 
     /// <summary>태그 칩: 누르면 그 태그로 거르고, 다시 누르면 푼다.</summary>
     [RelayCommand]
@@ -689,6 +732,17 @@ public sealed partial class SortOption(VideoSort sort, string label) : Observabl
     [ObservableProperty] private bool _isSelected;
 }
 
+/// <summary>라이브러리의 보기 방식. 설정 파일에 이름으로 저장하므로 이름을 바꾸지 않는다. (D-13)</summary>
+public enum LibraryLayout { Large, Small, List }
+
+public sealed partial class LayoutOption(LibraryLayout layout, string label, string icon) : ObservableObject
+{
+    public LibraryLayout Layout { get; } = layout;
+    public string Label { get; } = label;
+    public string Icon { get; } = icon;
+    [ObservableProperty] private bool _isSelected;
+}
+
 public sealed partial class TagChip(string name, int count) : ObservableObject
 {
     public string Name { get; } = name;
@@ -700,7 +754,8 @@ public sealed partial class TagChip(string name, int count) : ObservableObject
 /// <summary>목록 카드 한 장. (UI-BLUEPRINT §3)</summary>
 public sealed partial class VideoCardItem : ObservableObject
 {
-    public VideoCardItem(LibraryItem source, string thumbnailPath, DateTimeOffset now, string locationText = "", int thumbnailWidth = 480)
+    public VideoCardItem(LibraryItem source, string thumbnailPath, DateTimeOffset now, string locationText = "", int thumbnailWidth = 480,
+        VideoSort sort = VideoSort.RecentlyPlayed)
     {
         var v = source.Video;
         VideoId = v.Id;
@@ -716,6 +771,7 @@ public sealed partial class VideoCardItem : ObservableObject
         PositionText = v.LastPlayedAt is null ? "" : Timecode.FormatShort(TimeSpan.FromMilliseconds(v.LastPositionMs))
                        + (DurationText.Length > 0 ? $" / {DurationText}" : "");
         LastPlayedText = v.LastPlayedAt is { } at ? Relative(now - at, at) : "재생 전";
+        BookmarkCountText = source.BookmarkCount > 0 ? $"{source.BookmarkCount}" : "";
         BookmarkText = source.BookmarkCount > 0 ? $"북마크 {source.BookmarkCount}" : "";
         OffsetText = v.AvOffsetMs is { } ms and not 0 ? $"{ms:+0;-0} ms" : "";
         SpeedText = v.LastSpeed is { } s && Math.Abs(s - 1.0) > 0.001 ? $"{s:0.00}×" : "";
@@ -723,6 +779,12 @@ public sealed partial class VideoCardItem : ObservableObject
         MetaText = IsMissing
             ? "파일을 찾을 수 없음 — 옮겨졌거나 삭제됨"
             : string.Join(" · ", new[] { LastPlayedText, BookmarkText, SpeedText, OffsetText }.Where(t => t.Length > 0));
+        SortText = IsMissing ? "파일 없음" : sort switch
+        {
+            VideoSort.RecentlyAdded => DateText(v.AddedAt),
+            VideoSort.MostPlayed => $"{v.PlayCount}회",
+            _ => LastPlayedText,
+        };
         Thumbnail = IsMissing ? null : LoadThumbnail(thumbnailPath, thumbnailWidth);
     }
 
@@ -748,6 +810,12 @@ public sealed partial class VideoCardItem : ObservableObject
     public string MetaText { get; }
     public string LastPlayedText { get; }
     public string BookmarkText { get; }
+
+    /// <summary>목록 보기의 북마크 칸. 없으면 비운다.</summary>
+    public string BookmarkCountText { get; }
+
+    /// <summary>목록 보기의 마지막 칸: 정렬 기준이 되는 값.</summary>
+    public string SortText { get; }
     public string OffsetText { get; }
     public string SpeedText { get; }
     public string TagsText { get; }
@@ -760,8 +828,10 @@ public sealed partial class VideoCardItem : ObservableObject
         { TotalHours: < 1 } => $"{(int)ago.TotalMinutes}분 전",
         { TotalDays: < 1 } => $"{(int)ago.TotalHours}시간 전",
         { TotalDays: < 7 } => $"{(int)ago.TotalDays}일 전",
-        _ => at.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        _ => DateText(at),
     };
+
+    private static string DateText(DateTimeOffset at) => at.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// 썸네일은 플레이어를 떠날 때마다 같은 이름으로 덮어쓴다. 그래서

@@ -1,6 +1,8 @@
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using OtogeTrainer.App.Library;
+using OtogeTrainer.Core.Library;
 using OtogeTrainer.Core.Playback;
 using OtogeTrainer.Input;
 
@@ -19,6 +21,16 @@ public sealed class AppSettings
 
     /// <summary>오프셋 프리셋. 순서대로 메뉴에 나온다. (D-9)</summary>
     public List<OffsetPresetSettings>? OffsetPresets { get; set; }
+
+    /// <summary>라이브러리에서 마지막으로 고른 정렬 · 보기 방식. (D-13)</summary>
+    public LibrarySettings? Library { get; set; }
+}
+
+/// <summary>이름으로 저장한다. 모르는 이름이면 기본값을 쓴다.</summary>
+public sealed class LibrarySettings
+{
+    public string? Sort { get; set; }
+    public string? Layout { get; set; }
 }
 
 public sealed class AudioSettings
@@ -28,7 +40,8 @@ public sealed class AudioSettings
 }
 
 /// <summary>읽어 들인 설정. 파일에 없던 항목은 기본값으로 채워져 있다.</summary>
-public sealed record LoadedSettings(PlaybackKeyMap KeyMap, int Volume, bool Muted, OffsetPresetList OffsetPresets)
+public sealed record LoadedSettings(PlaybackKeyMap KeyMap, int Volume, bool Muted, OffsetPresetList OffsetPresets,
+    VideoSort LibrarySort = LibraryViewModel.DefaultSort, LibraryLayout LibraryLayout = LibraryLayout.Large)
 {
     public static LoadedSettings Defaults() => new(new PlaybackKeyMap(), VolumeRules.Default, false, new OffsetPresetList());
 }
@@ -62,7 +75,9 @@ public sealed class SettingsStore(string path)
                 PlaybackKeyMap.FromSerializable(settings?.PlaybackKeys),
                 VolumeRules.Clamp(audio.Volume),
                 audio.Muted,
-                OffsetPresetList.FromSerializable(settings?.OffsetPresets));
+                OffsetPresetList.FromSerializable(settings?.OffsetPresets),
+                ParseName(settings?.Library?.Sort, LibraryViewModel.DefaultSort),
+                ParseName(settings?.Library?.Layout, LibraryLayout.Large));
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -71,16 +86,20 @@ public sealed class SettingsStore(string path)
         }
     }
 
+    private static T ParseName<T>(string? name, T fallback) where T : struct, Enum
+        => Enum.TryParse<T>(name, ignoreCase: true, out var value) && Enum.IsDefined(value) ? value : fallback;
+
     /// <summary>
     /// 저장한다. 임시 파일에 다 쓴 뒤 바꿔치기하므로, 쓰는 도중 앱이 죽어도 기존 설정이 반쯤 덮이지 않는다.
     /// </summary>
-    public void Save(PlaybackKeyMap map, int volume, bool muted, OffsetPresetList presets)
+    public void Save(PlaybackKeyMap map, int volume, bool muted, OffsetPresetList presets, VideoSort librarySort, LibraryLayout libraryLayout)
     {
         var settings = new AppSettings
         {
             PlaybackKeys = map.ToSerializable(),
             Audio = new AudioSettings { Volume = VolumeRules.Clamp(volume), Muted = muted },
             OffsetPresets = presets.ToSerializable(),
+            Library = new LibrarySettings { Sort = librarySort.ToString(), Layout = libraryLayout.ToString() },
         };
         var temp = Path + ".tmp";
         File.WriteAllText(temp, JsonSerializer.Serialize(settings, Json), Encoding.UTF8);

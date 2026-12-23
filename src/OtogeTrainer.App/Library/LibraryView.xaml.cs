@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -24,13 +25,66 @@ public partial class LibraryView : UserControl
             if (ListScroll.Template.FindName("PART_VerticalScrollBar", ListScroll) is FrameworkElement scrollBar)
                 scrollBar.Margin = new Thickness(0, BarHeight, 0, 0);
         };
+        SizeChanged += (_, _) => IsNarrow = ActualWidth < NarrowWidth;
         Header.MouseWheel += (_, e) => ListScroll.ScrollToVerticalOffset(ListScroll.VerticalOffset - e.Delta);
         DataContextChanged += (_, e) =>
         {
             if (e.OldValue is LibraryViewModel old) old.PropertyChanged -= OnViewModelChanged;
             if (e.NewValue is LibraryViewModel vm) vm.PropertyChanged += OnViewModelChanged;
             LayoutHeader();
+            ApplyLayoutToNewDirectory();
         };
+    }
+
+    // ── 정렬 · 보기 방식 (D-13) ──────────────────────────────────────────────
+
+    /// <summary>이보다 좁으면 목록 보기에서 태그 칸을 뺀다. 제목이 먼저다.</summary>
+    private const double NarrowWidth = 1100;
+
+    public static readonly DependencyProperty IsNarrowProperty =
+        DependencyProperty.Register(nameof(IsNarrow), typeof(bool), typeof(LibraryView));
+
+    public bool IsNarrow { get => (bool)GetValue(IsNarrowProperty); private set => SetValue(IsNarrowProperty, value); }
+
+    private void OnSortButtonClick(object sender, RoutedEventArgs e) => OpenSortMenu();
+
+    internal ContextMenu? OpenSortMenu()
+    {
+        if (DataContext is not LibraryViewModel vm) return null;
+
+        var menu = new ContextMenu { PlacementTarget = SortButton, Placement = PlacementMode.Bottom, VerticalOffset = 6 };
+        foreach (var option in vm.Sorts)
+        {
+            menu.Items.Add(new MenuItem
+            {
+                Header = option.Label, IsChecked = option.IsSelected, Command = vm.SelectSortCommand, CommandParameter = option,
+            });
+        }
+        menu.IsOpen = true;
+        return menu;
+    }
+
+    private void OnLayoutChanged()
+    {
+        ApplyLayoutToNewDirectory();
+        // 보기마다 높이가 달라 같은 위치가 다른 영상을 가리킨다. 내려와 있었으면 목록의 처음으로
+        ListScroll.ScrollToVerticalOffset(Math.Min(ListScroll.VerticalOffset, HeaderTop - BarHeight));
+    }
+
+    /// <summary>"새 디렉토리" 를 디렉토리 카드와 같은 모양으로. 합친 목록 안이라 DataContext 바인딩을 쓸 수 없다.</summary>
+    private void ApplyLayoutToNewDirectory()
+    {
+        var layout = (DataContext as LibraryViewModel)?.Layout ?? LibraryLayout.Large;
+        var (height, margin, padding, gap) = layout switch
+        {
+            LibraryLayout.List => (48.0, new Thickness(-8, 0, -8, 0), 71.0, 43.0),
+            LibraryLayout.Small => (44.0, new Thickness(0), 12.0, 10.0),
+            _ => (52.0, new Thickness(0), 16.0, 12.0),
+        };
+        NewDirectoryButton.Height = height;
+        NewDirectoryButton.Margin = margin;
+        NewDirectoryButton.Padding = new Thickness(padding, 0, 12, 0);
+        NewDirectoryIcon.Margin = new Thickness(0, 0, gap, 0);
     }
 
     // ── 목록 머리 ────────────────────────────────────────────────────────────
@@ -41,6 +95,7 @@ public partial class LibraryView : UserControl
     private void OnViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(LibraryViewModel.Hero)) LayoutHeader();
+        if (e.PropertyName == nameof(LibraryViewModel.Layout)) OnLayoutChanged();
     }
 
     private double HeaderTop => DataContext is LibraryViewModel { Hero: not null } ? HeaderTopWithHero : HeaderTopAlone;

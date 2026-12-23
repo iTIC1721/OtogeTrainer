@@ -48,7 +48,8 @@ internal sealed partial class SmokeTest
 
         Check(shell.Library.Videos.Count == assetCount && shell.Library.FolderCount == 1,
               "폴더 등록 → 스캔으로 영상이 모두 올라옴", $"{shell.Library.Videos.Count}/{assetCount}");
-        Check(shell.Library.Videos[0].Path == clip, "기본 정렬: 재생한 영상이 먼저",
+        Check(shell.Library.Sort == Core.Library.VideoSort.RecentlyAdded && shell.Library.Videos[^1].Path == clip,
+              "기본 정렬: 나중에 추가한 영상이 먼저",
               Path.GetFileName(shell.Library.Videos[0].Path));
         await shell.Library.ScanFoldersAsync();
         Check(shell.Library.Videos.Count == assetCount && shell.Library.ScanStatus is null,
@@ -85,6 +86,7 @@ internal sealed partial class SmokeTest
               "제목 순 정렬", shell.Library.Videos[0].Title);
 
         await shell.Library.RefreshAsync();
+        await CheckLayoutsAsync();
         var thirty = shell.Library.Videos.First(v => v.Title.StartsWith("frametest_30"));
         await Task.Delay(300);
         Capture(window, "m2-library.png");
@@ -342,5 +344,75 @@ internal sealed partial class SmokeTest
         await lib.MoveCardAsync(lib.Videos[0], target);
         Check((await lib.VideoIdsInAsync(target)).Count == many && !lib.HasSelection, "모두 선택 → 고른 카드 하나를 옮기면 전부 이동",
               $"{(await lib.VideoIdsInAsync(target)).Count}/{many}");
+    }
+
+    /// <summary>정렬 메뉴와 보기 방식 세 가지. 끝나면 큰 카드로 되돌린다. (D-13)</summary>
+    private async Task CheckLayoutsAsync()
+    {
+        var lib = shell.Library;
+        var view = Descendants<Library.LibraryView>(window).First();
+        await lib.CreateDirectoryAsync("보기 확인");
+        async Task Sql(string sql)
+        {
+            await using var conn = await new LibraryDatabase(paths.DatabasePath).OpenAsync();
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = sql;
+            await cmd.ExecuteNonQueryAsync();
+        }
+        await Sql("INSERT INTO videos (fingerprint, path, title, file_size, added_at) " +
+                  "VALUES ('long:1', 'D:\\none\\long.mp4', 'DJMAX RESPECT V 2026-12-22 20-04-30', 1, '2026-01-01T00:00:00Z');");
+        await lib.RefreshAsync();
+
+        var menu = view.OpenSortMenu()!;
+        await Task.Delay(300);
+        Check(menu.IsOpen && menu.Items.Cast<System.Windows.Controls.MenuItem>().Single(m => m.IsChecked).Header as string == lib.SortLabel,
+              "정렬 드롭다운: 지금 정렬에 체크", lib.SortLabel);
+        CaptureElement(menu, "m4-sort-menu.png");
+        menu.IsOpen = false;
+
+        System.Windows.Controls.Button Card(int i) => Descendants<System.Windows.Controls.Button>(window.LibraryList)
+            .First(b => b.Name == "CardButton" && ReferenceEquals(b.DataContext, lib.Videos[i]));
+        double large = Card(0).ActualWidth;
+
+        foreach (var option in new[] { lib.Layouts[1], lib.Layouts[2] })
+        {
+            var button = Descendants<System.Windows.Controls.Button>(view)
+                .First(b => b.Name == "LayoutButton" && ReferenceEquals(b.DataContext, option));
+            button.Command.Execute(button.CommandParameter);
+            await Task.Delay(300);
+            var isList = option.Layout == Library.LibraryLayout.List;
+            Check(lib.Layout == option.Layout && option.IsSelected
+                  && (isList ? Card(0).ActualHeight == 48 && Card(0).ActualWidth > 800 : Card(0).ActualWidth < large),
+                  $"보기 방식: {option.Label}", $"{Card(0).ActualWidth:0}×{Card(0).ActualHeight:0}");
+            if (!isList)
+            {
+                var title = Descendants<System.Windows.Controls.TextBlock>(window.LibraryList)
+                    .First(t => t.Name == "CardTitle" && t.Text.StartsWith("DJMAX"));
+                Check(title.ActualHeight == 36, "작은 카드의 긴 제목은 두 줄", $"{title.ActualHeight:0}");
+            }
+            Capture(window, $"m4-layout-{option.Layout}.png");
+            window.LibraryList.ScrollToEnd();
+            await Task.Delay(200);
+            Capture(window, $"m4-layout-{option.Layout}-end.png");
+
+            var (w, h) = (window.Width, window.Height);
+            (window.Width, window.Height) = (window.MinWidth, window.MinHeight);
+            await Task.Delay(300);
+            Capture(window, $"m4-layout-{option.Layout}-min.png");
+            (window.Width, window.Height) = (w, h);
+            await Task.Delay(200);
+        }
+
+        await Task.Delay(ShellViewModel.AudioSaveDelay + TimeSpan.FromMilliseconds(400));
+        var saved = new Settings.SettingsStore(paths.SettingsPath).Load(out _);
+        Check(saved.LibraryLayout == Library.LibraryLayout.List && saved.LibrarySort == lib.Sort,
+              "정렬 · 보기 방식이 설정 파일에 저장", $"{saved.LibrarySort} · {saved.LibraryLayout}");
+
+        lib.Layout = Library.LibraryLayout.Large;
+        await Sql("DELETE FROM videos WHERE fingerprint = 'long:1';");
+        await lib.DeleteDirectoryAsync(lib.Directories.Single());
+        window.LibraryList.ScrollToTop();
+        await Task.Delay(300);
+        Check(Card(0).ActualWidth == large, "큰 카드로 되돌아옴");
     }
 }

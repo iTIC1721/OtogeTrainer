@@ -75,7 +75,7 @@ public partial class App : Application
         var player = new PlayerViewModel(_engine, library, _paths, keyMap, loadedSettings.OffsetPresets);
         player.RestoreAudio(loadedSettings.Volume, loadedSettings.Muted);
         var shell = new ShellViewModel(
-            new LibraryViewModel(library, _paths), player, library, keyMap, loadedSettings.OffsetPresets, settingsStore);
+            new LibraryViewModel(library, _paths, sort: loadedSettings.LibrarySort, layout: loadedSettings.LibraryLayout), player, library, keyMap, loadedSettings.OffsetPresets, settingsStore);
         if (settingsError is not null) shell.Notice = settingsError;
         var window = new MainWindow(shell, surface);
         MainWindow = window;
