@@ -58,9 +58,10 @@ public enum VideoSort
 /// <param name="Text">제목 또는 태그 이름에 포함된 글자. 대소문자 구분 없음.</param>
 /// <param name="Tag">이 태그가 붙은 영상만.</param>
 /// <param name="Directory">이 디렉토리 안의 영상만. null 이면 위치를 가리지 않는다.</param>
+/// <param name="Offset">앞에서 건너뛸 수. 나눠 읽을 때 쓴다.</param>
 public sealed record VideoQuery(
     string? Text = null, string? Tag = null, VideoSort Sort = VideoSort.RecentlyPlayed, int Limit = 500,
-    DirectoryFilter? Directory = null);
+    DirectoryFilter? Directory = null, int Offset = 0);
 
 /// <summary>
 /// 영상 라이브러리 저장소. 구현은 <c>OtogeTrainer.Data</c>.
@@ -80,6 +81,9 @@ public interface IVideoLibrary
 
     /// <summary>검색 · 태그 필터 · 정렬. 재생하지 않은 영상도 포함한다. (FR-106)</summary>
     Task<IReadOnlyList<LibraryItem>> QueryAsync(VideoQuery query, CancellationToken ct = default);
+
+    /// <summary>조건에 맞는 영상 수. <see cref="VideoQuery.Limit"/> 와 <see cref="VideoQuery.Offset"/> 은 무시한다.</summary>
+    Task<int> CountAsync(VideoQuery query, CancellationToken ct = default);
 
     /// <summary>
     /// 등록된 모든 영상 <b>과 목록에서 제거한 파일</b>의 경로 → 파일 크기.

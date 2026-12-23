@@ -289,7 +289,8 @@
             </DockPanel>
         </StackPanel>
 
-        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Focusable="False" Background="Transparent"
+        <ScrollViewer x:Name="ListScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" Focusable="False" Background="Transparent"
+                      ScrollChanged="OnListScrollChanged"
                       Visibility="{Binding IsEmpty, Converter={StaticResource InverseBool}}">
             <ScrollViewer.ContextMenu>
                 <ContextMenu>

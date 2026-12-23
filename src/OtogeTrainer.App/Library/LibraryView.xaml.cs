@@ -20,6 +20,16 @@ public partial class LibraryView : UserControl
 
     internal TextBox SearchInput => SearchBox;
 
+    /// <summary>끝에서 한 화면 안쪽까지 내려오면 다음 묶음을 읽는다. 내용이 늘거나 창이 커질 때도 불린다.</summary>
+    private async void OnListScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (DataContext is not LibraryViewModel { HasMore: true } vm || ListScroll.ViewportHeight <= 0) return;
+        if (e.VerticalOffset + 2 * e.ViewportHeight < e.ExtentHeight) return;
+        await vm.LoadMoreAsync();
+    }
+
+    internal ScrollViewer List => ListScroll;
+
     // ── 끌어다 놓기로 옮기기 (D-10) ──────────────────────────────────────────
     //
     // 원본: 영상 카드 · 디렉토리 카드. 대상: 디렉토리 카드 · 경로 조각.

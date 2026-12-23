@@ -20,7 +20,8 @@ namespace OtogeTrainer.App.Library;
 /// </summary>
 public sealed partial class LibraryViewModel : ObservableObject
 {
-    public const int ListLimit = 500;
+    /// <summary>한 번에 읽는 카드 수. 나머지는 목록을 내리면 이어서 읽는다.</summary>
+    public const int PageSize = 200;
 
     /// <summary>검색어를 치는 동안 매 글자 조회하지 않도록 기다리는 시간.</summary>
     public static readonly TimeSpan SearchDebounce = TimeSpan.FromMilliseconds(250);
@@ -34,6 +35,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     private Task? _scanTask;
     private bool _rescanRequested;
     private int _refreshGeneration;
+    private VideoQuery? _shownQuery;   // 지금 목록을 만든 조건. 이어 읽을 때 쓴다
+    private bool _loadingMore;
     private bool _suppressSearchRefresh;
     private bool _suppressDirectoryRefresh;
 
@@ -127,23 +130,21 @@ public sealed partial class LibraryViewModel : ObservableObject
         }
 
         var filtered = IsFiltered;
-        var query = new VideoQuery(SearchText, SelectedTag, Sort, ListLimit,
+        var query = new VideoQuery(SearchText, SelectedTag, Sort, PageSize,
             new DirectoryFilter(CurrentDirectoryId, IncludeSubdirectories: filtered));
-        var items = await _library.QueryAsync(query);
+        // 같은 목록을 다시 읽는 것이면(영상을 보고 돌아온 경우 등) 이미 펼친 만큼 읽어 스크롤 위치를 지킨다
+        var limit = query == _shownQuery ? Math.Max(PageSize, Videos.Count) : PageSize;
+        var items = await _library.QueryAsync(query with { Limit = limit });
+        var total = await _library.CountAsync(query);
         var folders = await _library.GetFoldersAsync();
         var tags = await _library.GetTagsAsync();
         var anyVideo = items.Count > 0 || (await _library.QueryAsync(new VideoQuery(Limit: 1))).Count > 0;
         if (generation != _refreshGeneration) return;   // 그사이 검색어가 또 바뀌었다
 
         Tree = tree;
-        var now = _clock.GetUtcNow();
+        _shownQuery = query;
         Videos.Clear();
-        foreach (var item in items)
-        {
-            // 검색 결과는 여러 디렉토리에서 오므로 어디 있는지 적어 준다
-            var location = filtered && item.Video.DirectoryId != CurrentDirectoryId ? tree.DisplayPath(item.Video.DirectoryId) : "";
-            Videos.Add(new VideoCardItem(item, _paths.ThumbnailFor(item.Video.Fingerprint), now, location));
-        }
+        AddCards(items, filtered);
 
         Directories.Clear();
         if (!filtered)
@@ -183,9 +184,47 @@ public sealed partial class LibraryViewModel : ObservableObject
         HasNoResults = !IsEmpty && filtered && Videos.Count == 0;
         IsDirectoryEmpty = !IsEmpty && !filtered && Videos.Count == 0 && Directories.Count == 0;
         ListHeader = filtered
-            ? CurrentDirectoryId is null ? $"검색 결과 {Videos.Count}" : $"검색 결과 {Videos.Count} · 이 디렉토리와 그 아래"
-            : Directories.Count > 0 ? $"디렉토리 {Directories.Count} · 영상 {Videos.Count}" : $"영상 {Videos.Count}";
+            ? CurrentDirectoryId is null ? $"검색 결과 {total}" : $"검색 결과 {total} · 이 디렉토리와 그 아래"
+            : Directories.Count > 0 ? $"디렉토리 {Directories.Count} · 영상 {total}" : $"영상 {total}";
+        HasMore = Videos.Count < total;
         OnPropertyChanged(nameof(IsFiltered));
+    }
+
+    private void AddCards(IEnumerable<LibraryItem> items, bool filtered)
+    {
+        var now = _clock.GetUtcNow();
+        foreach (var item in items)
+        {
+            // 검색 결과는 여러 디렉토리에서 오므로 어디 있는지 적어 준다
+            var location = filtered && item.Video.DirectoryId != CurrentDirectoryId ? Tree.DisplayPath(item.Video.DirectoryId) : "";
+            Videos.Add(new VideoCardItem(item, _paths.ThumbnailFor(item.Video.Fingerprint), now, location));
+        }
+    }
+
+    /// <summary>아직 펼치지 않은 영상이 남아 있다.</summary>
+    [ObservableProperty] private bool _hasMore;
+
+    /// <summary>다음 묶음을 이어서 읽는다. 목록을 끝 가까이 내리면 화면이 부른다.</summary>
+    public async Task LoadMoreAsync()
+    {
+        if (!HasMore || _loadingMore || _shownQuery is not { } query) return;
+
+        _loadingMore = true;
+        try
+        {
+            var generation = _refreshGeneration;
+            var items = await _library.QueryAsync(query with { Offset = Videos.Count });
+            if (generation != _refreshGeneration) return;   // 그사이 목록이 바뀌었다
+
+            // 스캔이 도는 중이면 순서가 밀려 이미 있는 영상이 다시 올 수 있다
+            var shown = Videos.Select(v => v.VideoId).ToHashSet();
+            AddCards(items.Where(i => !shown.Contains(i.Video.Id)), query.Directory is { IncludeSubdirectories: true });
+            HasMore = items.Count == query.Limit;
+        }
+        finally
+        {
+            _loadingMore = false;
+        }
     }
 
     partial void OnSearchTextChanged(string value)

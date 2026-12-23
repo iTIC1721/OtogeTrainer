@@ -291,5 +291,27 @@ internal sealed partial class SmokeTest
         await shell.BackToLibraryAsync();
         Check(lib.Videos.Any(v => v.Path == clip) && await folderLib.GetExcludedCountAsync() == 1,
               "최상위에 다시 보이고 제외 목록에서 빠짐");
+
+        // ── 9-5. 목록 이어 읽기 ─────────────────────────────────────────
+        Emit("");
+        Emit("9-5. 영상이 많을 때 목록 이어 읽기");
+        const int many = Library.LibraryViewModel.PageSize + 50;
+        await using (var conn = await new LibraryDatabase(paths.DatabasePath).OpenAsync())
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText =
+                $"WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {many}) " +
+                "INSERT INTO videos (fingerprint, path, title, file_size, added_at) " +
+                "SELECT 'bulk:' || i, 'D:\\none\\' || i || '.mp4', 'bulk ' || i, 1, '2026-01-01T00:00:00Z' FROM n;";
+            await cmd.ExecuteNonQueryAsync();
+        }
+        lib.SearchText = "bulk";
+        await WaitUntil(() => lib.ListHeader.Contains($"{many}"));
+        await Task.Delay(300);
+        Check(lib.Videos.Count == Library.LibraryViewModel.PageSize && lib.HasMore, "처음에는 한 묶음만 · 제목에는 전체 수",
+              $"{lib.Videos.Count} · {lib.ListHeader}");
+        window.LibraryList.ScrollToEnd();
+        await WaitUntil(() => lib.Videos.Count == many);
+        Check(lib.Videos.Count == many && !lib.HasMore, "끝까지 내리면 나머지가 이어짐", $"{lib.Videos.Count}/{many}");
     }
 }

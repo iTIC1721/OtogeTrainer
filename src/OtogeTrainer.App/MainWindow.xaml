@@ -32,7 +32,7 @@
             </DockPanel>
         </Border>
 
-        <lib:LibraryView Grid.Row="1" DataContext="{Binding Library}"
+        <lib:LibraryView x:Name="LibraryView" Grid.Row="1" DataContext="{Binding Library}"
                          Visibility="{Binding DataContext.IsLibraryScreen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
 
         <player:PlayerView x:Name="PlayerView" Grid.Row="1" DataContext="{Binding Player}"

@@ -221,6 +221,8 @@ public partial class MainWindow : Window
 
     internal Func<IInputElement, Point>? TimelinePointer { set => PlayerView.TestPointer = value; }
 
+    internal System.Windows.Controls.ScrollViewer LibraryList => LibraryView.List;
+
     internal System.Windows.Controls.Slider VolumeSlider => PlayerView.VolumeSliderControl;
 
     internal FrameworkElement ControlsPanel => PlayerView.Controls;

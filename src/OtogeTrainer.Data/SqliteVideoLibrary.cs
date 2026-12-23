@@ -84,6 +84,30 @@ public sealed class SqliteVideoLibrary(LibraryDatabase db, TimeProvider? clock =
 
     public Task<IReadOnlyList<LibraryItem>> QueryAsync(VideoQuery query, CancellationToken ct = default)
     {
+        var (where, args) = BuildFilter(query);
+        var order = query.Sort switch
+        {
+            VideoSort.Title => "ORDER BY title COLLATE NOCASE, id",
+            VideoSort.RecentlyAdded => "ORDER BY added_at DESC, id DESC",
+            VideoSort.MostPlayed => "ORDER BY play_count DESC, last_played_at DESC, id DESC",
+            _ => "ORDER BY last_played_at IS NULL, last_played_at DESC, added_at DESC, id DESC",
+        };
+
+        return QueryItemsAsync(where, order, Math.Max(1, query.Limit), args, ct, Math.Max(0, query.Offset));
+    }
+
+    public async Task<int> CountAsync(VideoQuery query, CancellationToken ct = default)
+    {
+        var (where, args) = BuildFilter(query);
+        await using var conn = await db.OpenAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"SELECT COUNT(*) FROM videos {where};";
+        foreach (var (name, value) in args) cmd.Parameters.AddWithValue(name, value);
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
+    }
+
+    private static (string Where, List<(string Name, object Value)> Args) BuildFilter(VideoQuery query)
+    {
         var conditions = new List<string>();
         var args = new List<(string Name, object Value)>();
 
@@ -122,16 +146,7 @@ public sealed class SqliteVideoLibrary(LibraryDatabase db, TimeProvider? clock =
             args.Add(("$tag", query.Tag.Trim()));
         }
 
-        var where = conditions.Count == 0 ? "" : "WHERE " + string.Join(" AND ", conditions);
-        var order = query.Sort switch
-        {
-            VideoSort.Title => "ORDER BY title COLLATE NOCASE, id",
-            VideoSort.RecentlyAdded => "ORDER BY added_at DESC, id DESC",
-            VideoSort.MostPlayed => "ORDER BY play_count DESC, last_played_at DESC, id DESC",
-            _ => "ORDER BY last_played_at IS NULL, last_played_at DESC, added_at DESC, id DESC",
-        };
-
-        return QueryItemsAsync(where, order, Math.Max(1, query.Limit), args, ct);
+        return (conditions.Count == 0 ? "" : "WHERE " + string.Join(" AND ", conditions), args);
     }
 
     public async Task<IReadOnlyDictionary<string, long>> GetKnownFileSizesAsync(CancellationToken ct = default)
@@ -578,7 +593,8 @@ public sealed class SqliteVideoLibrary(LibraryDatabase db, TimeProvider? clock =
     }
 
     private async Task<IReadOnlyList<LibraryItem>> QueryItemsAsync(
-        string where, string order, int limit, IEnumerable<(string Name, object Value)> args, CancellationToken ct)
+        string where, string order, int limit, IEnumerable<(string Name, object Value)> args, CancellationToken ct,
+        int offset = 0)
     {
         await using var conn = await db.OpenAsync(ct);
         await using var cmd = conn.CreateCommand();
@@ -587,8 +603,9 @@ public sealed class SqliteVideoLibrary(LibraryDatabase db, TimeProvider? clock =
             "  (SELECT COUNT(*) FROM bookmarks b WHERE b.video_id = videos.id AND b.slot IS NOT NULL), " +
             "  (SELECT group_concat(t.name, char(31)) FROM video_tags vt JOIN tags t ON t.id = vt.tag_id " +
             "   WHERE vt.video_id = videos.id) " +
-            $"FROM videos {where} {order} LIMIT $limit;";
+            $"FROM videos {where} {order} LIMIT $limit OFFSET $offset;";
         cmd.Parameters.AddWithValue("$limit", limit);
+        cmd.Parameters.AddWithValue("$offset", offset);
         foreach (var (name, value) in args) cmd.Parameters.AddWithValue(name, value);
 
         var list = new List<LibraryItem>();
