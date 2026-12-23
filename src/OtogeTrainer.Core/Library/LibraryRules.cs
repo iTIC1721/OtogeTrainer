@@ -1,6 +1,6 @@
 namespace OtogeTrainer.Core.Library;
 
-/// <summary>재생 가능한 파일. (FR-101)</summary>
+/// <summary>재생 가능한 파일.</summary>
 public static class VideoFiles
 {
     public static readonly IReadOnlySet<string> Extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -11,7 +11,7 @@ public static class VideoFiles
     public static bool IsVideo(string path) => Extensions.Contains(Path.GetExtension(path));
 }
 
-/// <summary>녹화 폴더 경로 규칙. (FR-104)</summary>
+/// <summary>녹화 폴더 경로 규칙.</summary>
 public static class FolderRules
 {
     /// <summary>전체 경로로 바꾸고 끝의 구분자를 뗀다. <c>D:\rec\</c> 와 <c>D:\rec</c> 를 같게 본다.</summary>
@@ -25,7 +25,6 @@ public static class FolderRules
 
     /// <summary>
     /// 파일을 포함하는 <b>가장 깊은</b> 녹화 폴더. 그 폴더의 대상 디렉토리로 새 영상이 들어간다.
-    /// 상위 폴더와 하위 폴더를 둘 다 등록했으면 하위 폴더가 이긴다.
     /// </summary>
     public static LibraryFolder? FindOwner(IEnumerable<LibraryFolder> folders, string filePath)
         => folders.Where(f => Contains(f.Path, filePath)).MaxBy(f => f.Path.Length);
@@ -49,7 +48,7 @@ public static class FolderRules
     }
 }
 
-/// <summary>태그 입력 규칙. (FR-107)</summary>
+/// <summary>태그 입력 규칙.</summary>
 public static class TagRules
 {
     public const int MaxLength = 30;

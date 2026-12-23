@@ -5,7 +5,7 @@ using OtogeTrainer.Core.Library;
 
 namespace OtogeTrainer.App.Library;
 
-/// <summary>녹화 폴더 관리 창. 등록 · 해제. (FR-104)</summary>
+/// <summary>녹화 폴더 관리 창. 등록 · 해제.</summary>
 public sealed partial class FoldersViewModel(IVideoLibrary library) : ObservableObject
 {
     public ObservableCollection<FolderItem> Folders { get; } = [];
@@ -25,7 +25,7 @@ public sealed partial class FoldersViewModel(IVideoLibrary library) : Observable
 
     public DirectoryTree Tree { get; private set; } = new([]);
 
-    /// <summary>목록에서 제거해 스캔이 건너뛰는 파일 수. (FR-108)</summary>
+    /// <summary>목록에서 제거해 스캔이 건너뛰는 파일 수.</summary>
     [ObservableProperty] private int _excludedCount;
 
     /// <summary>창이 연결한다. 제외를 풀기 전에 묻는다.</summary>
@@ -55,7 +55,7 @@ public sealed partial class FoldersViewModel(IVideoLibrary library) : Observable
         Notice = $"목록에서 제거했던 영상 {cleared}개를 다시 포함합니다. 창을 닫으면 녹화 폴더를 다시 읽어 올립니다 (기록은 새로 시작).";
     }
 
-    /// <summary>새 영상을 넣을 디렉토리 바꾸기. 이미 들어온 영상은 옮기지 않는다. (D-10)</summary>
+    /// <summary>새 영상을 넣을 디렉토리 바꾸기. 이미 들어온 영상은 옮기지 않는다.</summary>
     [RelayCommand]
     private async Task ChangeTarget(FolderItem item)
     {

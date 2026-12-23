@@ -25,7 +25,7 @@ public class PlaybackKeyMapTests
     [Fact]
     public void 전체화면_항목이_없던_옛_설정_파일도_F11을_받는다()
     {
-        // 전체화면이 추가되기 전에 저장된 파일에는 이 항목이 없다
+        // 옛 버전이 저장한 파일에는 이 항목이 없다
         var old = new PlaybackKeyMap().ToSerializable();
         old.Remove(nameof(PlaybackAction.ToggleFullscreen));
 
@@ -55,7 +55,7 @@ public class PlaybackKeyMapTests
     // ── 지정 가능한 키 ───────────────────────────────────────────────────────
 
     [Theory]
-    [InlineData(Key.Escape)]          // D-3: 일시정지 전용
+    [InlineData(Key.Escape)]          // 일시정지 전용
     [InlineData(Key.LWin)]
     [InlineData(Key.RWin)]
     [InlineData(Key.None)]

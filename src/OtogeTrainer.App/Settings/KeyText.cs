@@ -111,7 +111,7 @@ public static class KeyText
         new("Ctrl+O", "영상 열기"),
     ];
 
-    /// <summary>설정 화면과 안내 문구에서 쓰는 순서. 기본 배치 F1 → F7 순서와 같다.</summary>
+    /// <summary>설정 화면과 안내 문구에서 쓰는 순서.</summary>
     public static readonly IReadOnlyList<PlaybackAction> DisplayOrder =
     [
         PlaybackAction.JumpBack, PlaybackAction.FrameBack, PlaybackAction.FrameForward, PlaybackAction.JumpForward,

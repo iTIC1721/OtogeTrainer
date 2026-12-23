@@ -4,9 +4,7 @@ using System.Windows.Media.Imaging;
 
 namespace OtogeTrainer.App;
 
-/// <summary>
-/// 영상 썸네일에서 뽑은 화면 색. 화면에서 색을 쓰는 곳은 이 강조색 하나뿐이다. (D-12)
-/// </summary>
+/// <summary>영상 썸네일에서 뽑은 화면 색.</summary>
 /// <param name="Accent">진행 막대 · 지금 위치. 어두운 글자를 올려도 읽히도록 밝기를 고정한다.</param>
 /// <param name="Tint">메인 화면 큰 이미지 뒤의 어두운 바탕.</param>
 public sealed record ArtPalette(Color Accent, Color Tint)
@@ -36,7 +34,7 @@ public sealed record ArtPalette(Color Accent, Color Tint)
         }
         catch (Exception)
         {
-            return Default;   // 깨진 썸네일은 없는 셈 친다
+            return Default;
         }
     }
 

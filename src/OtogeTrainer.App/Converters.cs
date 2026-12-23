@@ -14,7 +14,6 @@ public sealed class HasValueToVisibilityConverter : IValueConverter
         => throw new NotSupportedException();
 }
 
-/// <summary>0 이 아닌 숫자면 Visible.</summary>
 public sealed class NonZeroToVisibilityConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -24,7 +23,6 @@ public sealed class NonZeroToVisibilityConverter : IValueConverter
         => throw new NotSupportedException();
 }
 
-/// <summary>false 면 Visible.</summary>
 public sealed class InverseBoolToVisibilityConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)

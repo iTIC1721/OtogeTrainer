@@ -73,7 +73,7 @@
         <player:PlayerTopBar Grid.Row="0" Height="44" Margin="12,0,144,0"
                              Visibility="{Binding DataContext.IsFullscreen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBool}}" />
 
-        <!-- 영상. 테두리도 여백도 없다. 재생 상태가 바뀌어도 이 자리는 움직이지 않는다 -->
+        <!-- 영상. 재생 상태가 바뀌어도 이 자리는 움직이지 않는다 -->
         <Border Grid.Row="1" x:Name="VideoFrame" Background="Black" />
 
         <!-- ── 조작부 ──────────────────────────────────────────────────────── -->
@@ -90,7 +90,7 @@
                     <TextBlock Text="를 누르면 다시 멈춥니다" FontSize="13" VerticalAlignment="Center" Margin="4,0,0,0" />
                 </StackPanel>
 
-                <!-- 타임라인 (FR-202 / FR-307). 마우스 처리는 코드 비하인드에서 handledEventsToo 로 건다 -->
+                <!-- 타임라인. 마우스 처리는 코드 비하인드에서 handledEventsToo 로 건다 -->
                 <Grid x:Name="TimelineRow" VerticalAlignment="Top" Height="18">
                     <Slider x:Name="Timeline" Style="{StaticResource Timeline}"
                             Minimum="0" Maximum="{Binding TimelineMaximum}"
@@ -231,7 +231,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <!-- 볼륨 · 음소거 (FR-206). 재생 중에는 단축키가 막히므로 반드시 바에 노출한다 (D-4) -->
+                        <!-- 볼륨 · 음소거. 재생 중에는 단축키가 막히므로 반드시 바에 노출한다 -->
                         <Button Style="{StaticResource IconButton}" Margin="8,0,0,0" Command="{Binding ToggleMuteCommand}"
                                 ToolTip="음소거 (일시정지 중 M)">
                             <c:Icon Width="18" Height="18">
@@ -324,7 +324,7 @@
                     </Border>
                 </Popup>
 
-                <!-- ── 오프셋 세부 조절 · 프리셋 (D-9) ── -->
+                <!-- ── 오프셋 세부 조절 · 프리셋 ── -->
                 <Popup x:Name="OffsetPopup" AllowsTransparency="True" StaysOpen="True" Placement="Custom"
                        PlacementTarget="{Binding ElementName=Timeline}">
                     <Border x:Name="OffsetPanel" Style="{StaticResource PopupPanel}" TextElement.Foreground="{StaticResource Fg0}"

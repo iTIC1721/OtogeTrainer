@@ -3,7 +3,7 @@ using Xunit;
 
 namespace OtogeTrainer.App.Tests;
 
-/// <summary>앱으로 돌아왔을 때 새 녹화 찾기. (FR-104)</summary>
+/// <summary>앱으로 돌아왔을 때 새 녹화 찾기.</summary>
 public sealed class RescanTests
 {
     private static async Task<string> StartWithFolderAsync(ShellFixture app)

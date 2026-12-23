@@ -1,6 +1,6 @@
 namespace OtogeTrainer.Core.Playback;
 
-/// <summary>배속 규칙. (FR-203)</summary>
+/// <summary>배속 규칙.</summary>
 public static class SpeedRules
 {
     public const double Min = 0.10;
@@ -33,13 +33,13 @@ public static class SpeedRules
         => Math.Round(value / FineStep, MidpointRounding.AwayFromZero) * FineStep;
 }
 
-/// <summary>점프 규칙. (FR-303 / FR-304 / D-2)</summary>
+/// <summary>점프 규칙.</summary>
 public static class JumpRules
 {
     public const double DefaultBaseSeconds = 5.0;
 
     /// <summary>
-    /// 실제 점프량. D-2 에 따라 기본은 <c>기준 × 배속</c> 이다 — 느리게 볼수록 촘촘히 탐색하도록.
+    /// 실제 점프량. 기본은 <c>기준 × 배속</c> 이다 — 느리게 볼수록 촘촘히 탐색하도록.
     /// </summary>
     public static TimeSpan Amount(double speed, double baseSeconds = DefaultBaseSeconds, bool scaleWithSpeed = true)
     {
@@ -48,7 +48,7 @@ public static class JumpRules
     }
 }
 
-/// <summary>A/V 오프셋 규칙. (FR-401 / FR-402)</summary>
+/// <summary>A/V 오프셋 규칙.</summary>
 public static class OffsetRules
 {
     public const int MinMs = -1000;
@@ -58,11 +58,11 @@ public static class OffsetRules
 
     public static int Clamp(int ms) => Math.Clamp(ms, MinMs, MaxMs);
 
-    /// <summary>오프셋을 프레임 수로 환산한다. UI 병기용. (FR-406)</summary>
+    /// <summary>오프셋을 프레임 수로 환산한다. UI 병기용.</summary>
     public static double ToFrames(int ms, double fps) => fps > 0 ? ms * fps / 1000.0 : 0;
 }
 
-/// <summary>볼륨 규칙. (FR-206)</summary>
+/// <summary>볼륨 규칙.</summary>
 public static class VolumeRules
 {
     public const int Min = 0;
@@ -76,7 +76,7 @@ public static class VolumeRules
     public static int Clamp(int volume) => Math.Clamp(volume, Min, Max);
 }
 
-/// <summary>북마크 슬롯 규칙. (FR-321 / D-5)</summary>
+/// <summary>북마크 슬롯 규칙.</summary>
 public static class BookmarkSlots
 {
     public const int Count = 5;
@@ -120,7 +120,7 @@ public static class Timecode
     }
 }
 
-/// <summary>재생 중 동작 키로 이전/다음 북마크로 건너뛰는 규칙. (SPEC §6.6)</summary>
+/// <summary>재생 중 동작 키로 이전/다음 북마크로 건너뛰는 규칙.</summary>
 public static class BookmarkNavigation
 {
     /// <summary>

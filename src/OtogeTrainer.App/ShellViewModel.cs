@@ -40,7 +40,6 @@ public sealed partial class ShellViewModel : ObservableObject
         KeyMap = keyMap;
         _settings = settings;
 
-        // 설정 창에서 키를 바꾸면 즉시 저장한다.
         KeyMap.Changed += (_, _) => SaveSettings();
 
         // 볼륨은 슬라이더를 끄는 동안 계속 바뀌므로 멈춘 뒤 한 번만 쓴다.
@@ -101,21 +100,21 @@ public sealed partial class ShellViewModel : ObservableObject
     public LibraryViewModel Library { get; }
     public PlayerViewModel Player { get; }
 
-    /// <summary>재생 중 동작 키 배치. 입력 가드 · 플레이어 · 설정 창이 같은 객체를 본다. (D-8)</summary>
+    /// <summary>재생 중 동작 키 배치.</summary>
     public PlaybackKeyMap KeyMap { get; }
 
-    /// <summary>오프셋 프리셋. 설정 창 · 플레이어가 같은 객체를 본다. (D-9)</summary>
+    /// <summary>오프셋 프리셋.</summary>
     public OffsetPresetList OffsetPresets { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLibraryScreen), nameof(IsPlayerScreen))]
     private Screen _screen = Screen.Library;
 
-    /// <summary>화면 상단 알림 배너. 오류와 안내를 겸한다.</summary>
+    /// <summary>화면 상단 알림 배너.</summary>
     [ObservableProperty] private string? _notice;
 
     /// <summary>
-    /// 전체화면. 플레이어 화면에서만 의미가 있고, 라이브러리로 돌아가면 풀린다. (FR-207)
+    /// 전체화면. 플레이어 화면에서만 의미가 있고, 라이브러리로 돌아가면 풀린다.
     /// 창 모양은 MainWindow 가 이 값을 보고 바꾼다.
     /// </summary>
     [ObservableProperty] private bool _isFullscreen;
@@ -123,10 +122,10 @@ public sealed partial class ShellViewModel : ObservableObject
     public bool IsLibraryScreen => Screen == Screen.Library;
     public bool IsPlayerScreen => Screen == Screen.Player;
 
-    /// <summary>입력 가드가 묻는다: 지금 키를 막아야 하는가. (FR-501)</summary>
+    /// <summary>입력 가드가 묻는다: 지금 키를 막아야 하는가.</summary>
     public bool IsPlaying => IsPlayerScreen && Player.IsPlaying;
 
-    /// <summary>앱 시작. 목록을 먼저 보여 주고, 등록된 폴더는 뒤에서 읽는다. (FR-104)</summary>
+    /// <summary>앱 시작. 목록을 먼저 보여 주고, 등록된 폴더는 뒤에서 읽는다.</summary>
     public async Task StartAsync()
     {
         await Library.RefreshAsync();
@@ -135,7 +134,7 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 다른 프로그램(게임 · 녹화 프로그램)에 갔다가 돌아왔다. 그사이 생긴 녹화를 찾는다. (FR-104)
+    /// 다른 프로그램(게임 · 녹화 프로그램)에 갔다가 돌아왔다. 그사이 생긴 녹화를 찾는다.
     /// 플레이어를 보는 중이면 라이브러리로 돌아갈 때 찾는다.
     /// </summary>
     public void OnAppActivated()
@@ -151,7 +150,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (_started && _appActive && IsLibraryScreen) _ = Library.ScanFoldersAsync();
     }
 
-    /// <summary>파일 경로 → 지문 → 라이브러리 등록/조회 → 플레이어. (FR-101 / FR-103)</summary>
+    /// <summary>파일 경로 → 지문 → 라이브러리 등록/조회 → 플레이어.</summary>
     public async Task OpenPathAsync(string path)
     {
         Notice = null;
@@ -164,9 +163,8 @@ public sealed partial class ShellViewModel : ObservableObject
 
         try
         {
-            // 지문은 파일 앞뒤 2MB 만 읽으므로 수 GB 파일에서도 즉시 끝난다.
             var (fingerprint, size) = await Core.Library.FileFingerprint.ComputeAsync(path);
-            // 녹화 폴더 안의 파일을 직접 열었다면, 처음 등록될 때 그 폴더의 디렉토리로 (D-10)
+            // 녹화 폴더 안의 파일을 직접 열었다면, 처음 등록될 때 그 폴더의 디렉토리로
             var owner = FolderRules.FindOwner(await _library.GetFoldersAsync(), path);
             var record = await _library.OpenOrRegisterAsync(path, fingerprint, size, owner?.TargetDirectoryId);
 
@@ -209,7 +207,7 @@ public sealed partial class ShellViewModel : ObservableObject
         IsFullscreen = false;
         Screen = Screen.Library;
         await Library.RefreshAsync();
-        RescanIfWatching();   // 영상을 보는 사이 생긴 녹화
+        RescanIfWatching();
     }
 
     [RelayCommand]
@@ -229,14 +227,14 @@ public sealed partial class ShellViewModel : ObservableObject
         window.ShowDialog();
     }
 
-    /// <summary>재생 중 동작 키. 플레이어 화면에서만 의미가 있다.</summary>
+    /// <summary>재생 중 동작 키.</summary>
     public void HandlePlaybackAction(PlaybackAction action, bool isRepeat)
     {
         if (!IsPlayerScreen) return;
 
         if (action == PlaybackAction.ToggleFullscreen)
         {
-            if (!isRepeat) ToggleFullscreen();   // 누르고 있어도 한 번만
+            if (!isRepeat) ToggleFullscreen();
             return;
         }
 
@@ -249,7 +247,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (IsPlayerScreen) IsFullscreen = !IsFullscreen;
     }
 
-    /// <summary>입력 가드에서 온 키. 일시정지 상태에서만 도달한다.</summary>
+    /// <summary>입력 가드에서 온 키. 재생 중에는 오지 않는다.</summary>
     public bool HandleShortcut(KeyEventContext ctx)
     {
         if (ctx.EffectiveKey == Key.O && ctx.Modifiers == ModifierKeys.Control)
@@ -258,7 +256,7 @@ public sealed partial class ShellViewModel : ObservableObject
             return true;
         }
 
-        // 라이브러리: 한 단계 위로 (탐색기와 같은 키). 검색창에 입력 중이면 가드가 여기까지 보내지 않는다
+        // 라이브러리: 한 단계 위로. 검색창에 입력 중이면 가드가 여기까지 보내지 않는다
         if (IsLibraryScreen
             && ((ctx.EffectiveKey == Key.Back && ctx.Modifiers == ModifierKeys.None)
                 || (ctx.EffectiveKey == Key.Up && ctx.Modifiers == ModifierKeys.Alt)))
@@ -267,7 +265,7 @@ public sealed partial class ShellViewModel : ObservableObject
             return true;
         }
 
-        // 목록의 영상 모두 선택. 검색창에서는 가드가 여기까지 보내지 않으므로 글자 선택 그대로다
+        // 목록의 영상 모두 선택
         if (IsLibraryScreen && ctx.EffectiveKey == Key.A && ctx.Modifiers == ModifierKeys.Control)
         {
             Library.SelectAllCommand.Execute(null);

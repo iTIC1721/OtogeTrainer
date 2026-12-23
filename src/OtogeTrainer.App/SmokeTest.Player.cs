@@ -14,7 +14,6 @@ internal sealed partial class SmokeTest
     /// <summary>플레이어 묶음 — 열기 · 탐색 · 입력 차단 · 전체화면 · 저장과 복원.</summary>
     private async Task PlayerSuiteAsync()
     {
-        // ── 1. 열기 ─────────────────────────────────────────────────────
         Emit("");
         Emit("1. 파일 열기 (FR-101)");
         await shell.OpenPathAsync(clip);
@@ -25,7 +24,6 @@ internal sealed partial class SmokeTest
         Check(player.IsPaused, "일시정지 상태로 시작 (FR-103)");
         Check(engine.Position == TimeSpan.Zero, "처음 여는 영상은 0초에서", Timecode.Format(engine.Position));
 
-        // ── 2. 조작 ─────────────────────────────────────────────────────
         Emit("");
         Emit("2. 배속 · 오프셋 · 북마크 (FR-203 / FR-401 / FR-322)");
         player.SetSpeed(0.5);
@@ -43,7 +41,6 @@ internal sealed partial class SmokeTest
         Check(player.Slots[2].PositionMs == 30_000, "슬롯 3 = 30.000s", $"{player.Slots[2].PositionMs}");
         Check(!player.Slots[1].IsSet, "슬롯 2 는 비어 있음");
 
-        // ── 3. 탐색 ─────────────────────────────────────────────────────
         Emit("");
         Emit("3. 점프 · 프레임 스텝 (FR-303 / FR-301)");
         player.Jump(+1);
@@ -78,7 +75,6 @@ internal sealed partial class SmokeTest
         var back = await StepsDelta(50.0 - 3 / 60.0, +1, 3, 0, jumpFirst: false);
         Check(d == -3 && back == 3, "역방향 3 → 정방향 3 왕복", $"Δ{d:+0;-0;0} / Δ{back:+0;-0;0}");
 
-        // ── 4. 입력 가드 ────────────────────────────────────────────────
         Emit("");
         Emit("4. 재생 중 단축키 차단 (FR-501 / FR-504 / D-3)");
         player.TogglePlay();
@@ -101,7 +97,6 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => Math.Abs(engine.Position.TotalSeconds - 30.0) < 0.001);
         Check(Math.Abs(engine.Position.TotalSeconds - 30.0) < 0.001, "일시정지 중 3 → 슬롯 3 으로 이동", Timecode.Format(engine.Position));
 
-        // ── 5. 영상 위 마우스 — 아무 동작도 하지 않는다 (D-8) ──────────
         // 마우스를 쓰는 리듬게임을 따라 치다가 영상을 건드려도 재생이 흔들리면 안 된다.
         // "아무 일도 없었다" 가 메시지 유실 때문이 아님을 보이려고, 표면이 누름을 실제로
         // 받았는지(PointerPressed)도 함께 센다.
@@ -156,7 +151,6 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => !player.IsPlaying);
         Check(!player.IsPlaying, "클릭 후 ESC 로 일시정지");
 
-        // ── 5-2. 재생 중 동작 키 (기본 F1 ~ F7) ─────────────────────────
         Emit("");
         Emit("5-2. 재생 중 동작 키 (D-8)");
 
@@ -210,7 +204,6 @@ internal sealed partial class SmokeTest
         player.Pause();
         await WaitUntil(() => !player.IsPlaying);
 
-        // ── 5-3. 키 바꾸기 · 저장 ───────────────────────────────────────
         Emit("");
         Emit("5-3. 설정에서 키 바꾸기 · 저장");
 
@@ -273,7 +266,6 @@ internal sealed partial class SmokeTest
 
         await SeekAndSettle(32.5);
 
-        // ── 5-4. 타임라인 클릭 · 드래그 (FR-202) ────────────────────────
         // 창에 실제 마우스 메시지를 보낸다. WPF 의 슬라이더 · 썸 · 마우스 캡처가 전부 실제 경로로 돈다.
         Emit("");
         Emit("5-4. 타임라인 클릭 · 드래그 (FR-202)");
@@ -291,9 +283,8 @@ internal sealed partial class SmokeTest
         }
 
         // WPF 는 마우스 이동 메시지는 메시지의 좌표를 쓰지만, 버튼 메시지에서는 실제 커서 위치를
-        // 읽는다. 메시지만 보내면 사용자의 커서가 있는 곳을 누른 것으로 처리된다(처음 이 테스트가
-        // 75% 클릭을 120s 로 판정한 원인). 커서를 실제로 그 자리에 옮긴 뒤 메시지를 보낸다.
-        // 클릭 자체는 이 창에만 보내므로 다른 프로그램을 누를 위험은 없다.
+        // 읽는다. 메시지만 보내면 사용자의 커서가 있는 곳을 누른 것으로 처리되므로, 커서를 실제로 그 자리에
+        // 옮긴 뒤 메시지를 보낸다. 클릭 자체는 이 창에만 보내므로 다른 프로그램을 누를 위험은 없다.
         //
         // 실제 입력을 쓰지 않는 기본 모드에서는 커서를 옮기지 않고, 같은 WPF 이벤트를 위치만 정해 일으킨다.
         CursorPoint cursorBefore = default;
@@ -364,7 +355,6 @@ internal sealed partial class SmokeTest
         window.TimelinePointer = null;
         await SeekAndSettle(32.5);
 
-        // ── 5-5. 전체화면 (FR-207) ──────────────────────────────────────
         Emit("");
         Emit("5-5. 전체화면 (FR-207)");
         var windowedWidth = window.ActualWidth;
@@ -457,7 +447,6 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => window.FloatingControls is { IsVisible: true });
         Check(window.FloatingControls is { IsVisible: true }, "일시정지하면 바가 뜸");
 
-        // ── 5-6. 볼륨 · 음소거 (FR-206) ─────────────────────────────────
         Emit("");
         Emit("5-6. 볼륨 · 음소거 (FR-206)");
         Check(engine.Volume == 100 && !engine.IsMuted && player.VolumeIcon == "🔊",
@@ -497,9 +486,8 @@ internal sealed partial class SmokeTest
               $"{savedAudio.Volume} · {savedAudio.Muted}");
         await SeekAndSettle(32.5);
 
-        // ── 5-7. 컨트롤 바 위치 고정 ────────────────────────────────────
         // 배속을 바꾸면 점프 단위 글자 수가 달라진다(5s ↔ 2.5s). 그때 버튼이 밀리면
-        // 같은 자리를 연타해 배속을 조절할 수 없다 (사용 중 발견).
+        // 같은 자리를 연타해 배속을 조절할 수 없다.
         Emit("");
         Emit("5-7. 컨트롤 바 위치 고정 (배속 · 재생 상태가 바뀌어도)");
         var bar = window.ControlsPanel;
@@ -539,7 +527,6 @@ internal sealed partial class SmokeTest
         player.SetSpeed(0.5);
         player.AdjustOffset(33);
 
-        // ── 5-8. 영상 자리 고정 · 배속/오프셋 조절 창 (D-12) ─────────────
         Emit("");
         Emit("5-8. 영상 자리 고정 · 조절 창 (D-12)");
         Check(window.FloatingTitle is { IsVisible: true } title && Math.Abs(title.Top) < 2 && AsksNotToActivate(title),
@@ -639,7 +626,6 @@ internal sealed partial class SmokeTest
         await Task.Delay(700);
         player.SetSpeed(0.5);
 
-        // ── 6. 라이브러리 복귀 ──────────────────────────────────────────
         Emit("");
         Emit("6. 라이브러리 복귀 · 최근 목록 (FR-511 / FR-102)");
         var leftAt = engine.Position;
@@ -661,7 +647,6 @@ internal sealed partial class SmokeTest
         Capture(window, "m1-library.png");
         CheckTitleBarOnScreen("라이브러리", "m3-screen-library.png");
 
-        // ── 7. 복원 ─────────────────────────────────────────────────────
         Emit("");
         Emit("7. 다시 열면 복원 (FR-103 / FR-326 / FR-404)");
         await shell.Library.OpenVideoCommand.ExecuteAsync(recent);
@@ -684,7 +669,6 @@ internal sealed partial class SmokeTest
         Check(Math.Abs(engine.Position.TotalSeconds - 12.0) < 0.001 && engine.FrameNumber == 720,
               "슬롯 1 점프 → 정확히 f#720", $"{Timecode.Format(engine.Position)} f#{engine.FrameNumber}");
 
-        // ── 8. 영속성 ───────────────────────────────────────────────────
         Emit("");
         Emit("8. 앱 재시작에도 남는가 (NFR-08)");
         SqliteConnection.ClearAllPools();
@@ -694,8 +678,7 @@ internal sealed partial class SmokeTest
         Check(list.Count == 1 && list[0].Video.AvOffsetMs == 33 && marks.Count == 2, "새 연결로 읽어도 동일",
               $"영상 {list.Count} · 오프셋 {list.FirstOrDefault()?.Video.AvOffsetMs} · 북마크 {marks.Count}");
 
-        // ── 8-2. 목차 없는 형식 ─────────────────────────────────────────
-        // TS 는 키프레임 목차가 없어 시크가 다음 키프레임으로 밀렸었다. 키프레임 간격이 긴 클립으로 본다.
+        // TS 는 키프레임 목차가 없어 시크가 다음 키프레임으로 밀리기 쉽다. 키프레임 간격이 긴 클립으로 본다.
         Emit("");
         Emit("8-2. TS 이동 위치 (FR-306)");
         var ts = FindAsset("longgop_30.ts");

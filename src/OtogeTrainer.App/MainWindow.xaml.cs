@@ -41,20 +41,19 @@ public partial class MainWindow : Window
         _surface = surface;
         PlayerView.AttachSurface(surface);
 
-        // ── 재생 중 단축키 차단 (SPEC §6 / M0-6 에서 검증한 가드 그대로) ──────────
+        // ── 재생 중 단축키 차단 ──────────────────────────────────────────────────
         _guard = new WindowInputGuard(this, isPlaying: () => _shell.IsPlaying, playbackKeysActive: () => _shell.IsPlayerScreen);
         _guard.EscapePressed += () => _shell.Player.Pause();
         _guard.IdleEscapePressed += () => { if (_shell.IsLibraryScreen) _shell.Library.ClearSelection(); };
         _guard.ShortcutHandler = _shell.HandleShortcut;
-        _guard.KeyMap = _shell.KeyMap;                                          // D-8
+        _guard.KeyMap = _shell.KeyMap;
         _guard.PlaybackActionHandler = _shell.HandlePlaybackAction;
 
-        // 재생 상태나 화면이 바뀌면 포커스 억제를 다시 계산한다.
         _shell.Player.PropertyChanged += OnStateChanged;
         _shell.PropertyChanged += OnStateChanged;
         _shell.Library.PropertyChanged += OnStateChanged;
 
-        // ── 영상 위 마우스는 아무 동작도 하지 않는다 (D-8). ────────────────────────
+        // ── 영상 위 마우스는 아무 동작도 하지 않는다 ───────────────────────────────
         // 마우스를 쓰는 리듬게임을 따라 치다가 영상을 건드려도 재생이 흔들리면 안 된다.
         // 다만 영상을 클릭한 뒤에도 키보드 포커스는 이 창에 남아야 한다 — 놓치면 ESC 도,
         // 재생 중 동작 키도 먹지 않는다.
@@ -62,7 +61,7 @@ public partial class MainWindow : Window
 
         Deactivated += (_, _) =>
         {
-            _shell.Player.Pause();                                                // FR-507
+            _shell.Player.Pause();
             PlayerView.ClosePopups();                                             // Popup 은 다른 프로그램 위에도 남는다
         };
 
@@ -106,7 +105,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>강조색을 지금 보는 영상의 색으로. 재생 화면은 그 영상, 라이브러리는 맨 위의 큰 영상을 따른다. (D-12)</summary>
+    /// <summary>강조색을 지금 보는 영상의 색으로. 재생 화면은 그 영상, 라이브러리는 맨 위의 큰 영상을 따른다.</summary>
     private void ApplyPalette()
     {
         var palette = _shell.IsPlayerScreen ? _shell.Player.Palette : _shell.Library.HeroPalette;
@@ -137,7 +136,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// 위쪽 제목 줄만 없애고 좌우 · 아래의 창 테두리는 Windows 것을 그대로 둔다.
     /// ★ 테두리까지 없애면 크기 조절 자리가 창 안쪽으로 들어온다. 그 자리는 영상(네이티브 창)이 덮고 있어
-    /// 잡히지 않고, 잡히게 만들면 영상 위 마우스가 창을 움직이게 된다 (D-8 위반).
+    /// 잡히지 않고, 잡히게 만들면 영상 위 마우스가 창을 움직이게 된다.
     /// </summary>
     private static WindowChrome CreateChrome() => new()
     {
@@ -252,7 +251,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// 테두리 없는 최대화로 작업 표시줄까지 덮는다. (FR-207)
+    /// 테두리 없는 최대화로 작업 표시줄까지 덮는다.
     /// <para>
     /// 이미 최대화된 창에서 테두리만 없애면 작업 표시줄을 덮지 않는다 — WPF 는 최대화할 때의
     /// 창 스타일로 크기를 정하기 때문. 그래서 한 번 Normal 로 돌렸다가 다시 최대화한다.
@@ -279,7 +278,7 @@ public partial class MainWindow : Window
         {
             WindowStyle = _restoreStyle;
             ResizeMode = _restoreResize;
-            WindowState = WindowState.Normal;          // 최대화 크기를 새 스타일로 다시 계산하게
+            WindowState = WindowState.Normal;
             WindowChrome.SetWindowChrome(this, CreateChrome());
             WindowState = _restoreState;
         }
@@ -295,7 +294,7 @@ public partial class MainWindow : Window
         if (IsLoaded) _guard.ApplyFocusSuppression(Root);
     }
 
-    // ── 드래그 & 드롭 (FR-101) ───────────────────────────────────────────────
+    // ── 드래그 & 드롭 ────────────────────────────────────────────────────────
 
     private static string? FirstVideo(DragEventArgs e)
         => e.Data.GetData(DataFormats.FileDrop) is string[] files ? files.FirstOrDefault(AppPaths.IsVideoFile) : null;
@@ -346,7 +345,7 @@ public partial class MainWindow : Window
 
     internal FloatingControlsWindow? FloatingTitle => _floatingTop;
 
-    /// <summary>Windows 가 실제로 내준 안쪽 크기(DIP). 배치가 이보다 크면 오른쪽 · 아래가 잘린다.</summary>
+    /// <summary>Windows 가 실제로 내준 안쪽 크기(DIP).</summary>
     internal Size ClientSize
     {
         get

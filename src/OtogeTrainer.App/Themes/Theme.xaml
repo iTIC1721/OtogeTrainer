@@ -2,11 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:c="clr-namespace:OtogeTrainer.App.Controls">
 
-    <!--
-      "무대" 디자인 (D-12). 검은 바탕 · 흰 글자 · 흰 기본 버튼.
-      색은 강조색 하나만 쓰고, 그 색은 영상에서 가져온다 (ArtPalette → MainWindow 가 Accent · Tint 를 바꿔 넣는다).
-      그래서 Accent · Tint 는 반드시 DynamicResource 로 쓴다.
-    -->
+    <!-- 강조색은 영상에서 가져온다 (ArtPalette → MainWindow 가 Accent · Tint 를 바꿔 넣는다).
+         그래서 Accent · Tint 는 반드시 DynamicResource 로 쓴다. -->
 
     <!-- ── 색 ───────────────────────────────────────────────────────────── -->
     <Color x:Key="Bg0Color">#0B0B0D</Color>
@@ -78,7 +75,7 @@
     </Style>
 
     <!-- ── 버튼 ──────────────────────────────────────────────────────────── -->
-    <!-- 키보드로 옮겨 다닐 때만 보인다. 마우스로 누른 버튼에는 테두리가 남지 않는다 -->
+    <!-- 키보드로 옮겨 다닐 때만 보인다 -->
     <Style x:Key="FocusRing">
         <Setter Property="Control.Template">
             <Setter.Value>
@@ -187,8 +184,7 @@
         </Setter>
     </Style>
 
-    <!-- 타임라인. 클릭 · 드래그는 PlayerView 코드 비하인드가 직접 처리하므로 기본 클릭 이동은 끈다.
-         막대는 5px 이지만 누를 수 있는 높이는 18px 다. -->
+    <!-- 타임라인. 클릭 · 드래그는 PlayerView 코드 비하인드가 직접 처리하므로 기본 클릭 이동은 끈다 -->
     <Style x:Key="Timeline" TargetType="Slider">
         <Setter Property="IsMoveToPointEnabled" Value="False" />
         <Setter Property="Cursor" Value="Hand" />

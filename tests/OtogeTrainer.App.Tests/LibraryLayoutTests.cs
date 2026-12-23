@@ -6,7 +6,7 @@ using Xunit;
 
 namespace OtogeTrainer.App.Tests;
 
-/// <summary>정렬 드롭다운과 보기 방식. (D-13)</summary>
+/// <summary>정렬 드롭다운과 보기 방식.</summary>
 public sealed class LibraryLayoutTests
 {
     [Fact]

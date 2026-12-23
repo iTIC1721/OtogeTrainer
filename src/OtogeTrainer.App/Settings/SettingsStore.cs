@@ -8,21 +8,21 @@ using OtogeTrainer.Input;
 
 namespace OtogeTrainer.App.Settings;
 
-/// <summary><c>settings.json</c> 의 내용. 사람이 열어 고칠 수 있게 이름으로 저장한다. (SPEC §4.4)</summary>
+/// <summary><c>settings.json</c> 의 내용. 사람이 열어 고칠 수 있게 이름으로 저장한다.</summary>
 public sealed class AppSettings
 {
     public int Version { get; set; } = 1;
 
-    /// <summary>재생 중 동작 → 키 이름. 해제된 동작은 빈 문자열. (D-8)</summary>
+    /// <summary>재생 중 동작 → 키 이름. 해제된 동작은 빈 문자열.</summary>
     public Dictionary<string, string>? PlaybackKeys { get; set; }
 
-    /// <summary>볼륨 · 음소거. 영상마다가 아니라 앱 전체에 하나 — 스피커 · 헤드폰 환경에 딸린 값이다. (FR-206)</summary>
+    /// <summary>볼륨 · 음소거. 영상마다가 아니라 앱 전체에 하나 — 스피커 · 헤드폰 환경에 딸린 값이다.</summary>
     public AudioSettings? Audio { get; set; }
 
-    /// <summary>오프셋 프리셋. 순서대로 메뉴에 나온다. (D-9)</summary>
+    /// <summary>오프셋 프리셋. 순서대로 메뉴에 나온다.</summary>
     public List<OffsetPresetSettings>? OffsetPresets { get; set; }
 
-    /// <summary>라이브러리에서 마지막으로 고른 정렬 · 보기 방식. (D-13)</summary>
+    /// <summary>라이브러리에서 마지막으로 고른 정렬 · 보기 방식.</summary>
     public LibrarySettings? Library { get; set; }
 }
 
@@ -46,7 +46,6 @@ public sealed record LoadedSettings(PlaybackKeyMap KeyMap, int Volume, bool Mute
     public static LoadedSettings Defaults() => new(new PlaybackKeyMap(), VolumeRules.Default, false, new OffsetPresetList());
 }
 
-/// <summary>설정 파일 읽기 · 쓰기.</summary>
 public sealed class SettingsStore(string path)
 {
     private static readonly JsonSerializerOptions Json = new()

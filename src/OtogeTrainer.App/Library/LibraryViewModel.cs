@@ -12,7 +12,6 @@ namespace OtogeTrainer.App.Library;
 
 /// <summary>
 /// 라이브러리(홈) 화면. 디렉토리를 오가며 영상을 찾고, 검색 · 태그 · 정렬로 좁힌다.
-/// (FR-102 · FR-104 · FR-106 · FR-107 · D-10)
 /// <para>
 /// 검색 · 태그 필터가 없으면 <b>지금 디렉토리 바로 안</b>의 디렉토리와 영상을, 있으면
 /// <b>지금 디렉토리와 그 아래 전체</b>에서 찾은 영상을 보여 준다.
@@ -20,10 +19,10 @@ namespace OtogeTrainer.App.Library;
 /// </summary>
 public sealed partial class LibraryViewModel : ObservableObject
 {
-    /// <summary>처음 켰을 때의 정렬. 그 뒤로는 마지막에 고른 것을 따른다. (D-13)</summary>
+    /// <summary>처음 켰을 때의 정렬.</summary>
     public const VideoSort DefaultSort = VideoSort.RecentlyAdded;
 
-    /// <summary>한 번에 읽는 카드 수. 나머지는 목록을 내리면 이어서 읽는다.</summary>
+    /// <summary>한 번에 읽는 카드 수.</summary>
     public const int PageSize = 200;
 
     /// <summary>검색어를 치는 동안 매 글자 조회하지 않도록 기다리는 시간.</summary>
@@ -97,7 +96,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(SortLabel))]
     private VideoSort _sort;
 
-    /// <summary>보기 방식. 같은 목록을 다르게 그릴 뿐이라 다시 읽지 않는다. (D-13)</summary>
+    /// <summary>보기 방식. 같은 목록을 다르게 그릴 뿐이라 다시 읽지 않는다.</summary>
     [ObservableProperty] private LibraryLayout _layout;
 
     public string SortLabel => Sorts.First(s => s.Sort == Sort).Label;
@@ -113,7 +112,7 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     /// <summary>
     /// 맨 위에 크게 보여 주는 마지막에 본 영상. 최상위에서 검색 · 필터 없이 볼 때만 있다.
-    /// 어느 디렉토리에 있든 나오므로, 찾아 들어가지 않고 바로 이어서 볼 수 있다. (D-12)
+    /// 어느 디렉토리에 있는 영상이든 나온다.
     /// </summary>
     [ObservableProperty] private VideoCardItem? _hero;
 
@@ -124,7 +123,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty] private string? _scanStatus;
     [ObservableProperty] private bool _isScanning;
 
-    /// <summary>마지막 스캔에서 아직 쓰는 중이라 올리지 않은 파일 수. 셸이 보고 잠시 뒤 다시 읽는다.</summary>
+    /// <summary>마지막 스캔에서 아직 쓰는 중이라 올리지 않은 파일 수.</summary>
     public int PendingFiles { get; private set; }
     [ObservableProperty] private int _folderCount;
 
@@ -151,7 +150,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>셸이 연결한다. (제목, 안내, 지금 위치, 고를 수 없는 디렉토리) → 고른 곳. 취소면 null.</summary>
     public Func<string, string, long?, IReadOnlySet<long>?, DirectoryPick?>? PickDirectory { get; set; }
 
-    // ── 여러 영상 선택 (D-11) ────────────────────────────────────────────────
+    // ── 여러 영상 선택 ───────────────────────────────────────────────────────
     //
     // 선택은 카드가 아니라 id 로 기억한다. 목록을 다시 읽으면 카드는 새로 만들어지고,
     // "모두 선택" 은 아직 펼치지 않은 영상까지 포함하기 때문이다.
@@ -189,7 +188,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         if (_shownQuery is not { } query) return;
         var generation = _refreshGeneration;
         var items = await _library.QueryAsync(query with { Limit = int.MaxValue, Offset = 0 });
-        if (generation != _refreshGeneration) return;   // 그사이 목록이 바뀌었다
+        if (generation != _refreshGeneration) return;
         _selection.UnionWith(items.Select(i => i.Video.Id));
         OnSelectionChanged();
     }
@@ -229,7 +228,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         if (!tree.Contains(CurrentDirectoryId))
         {
             // 보고 있던 디렉토리가 지워졌다 (다른 경로로). 최상위로
-            _suppressDirectoryRefresh = true;   // 여기서 바로 이어서 읽으므로 변경 알림의 조회는 건너뛴다
+            _suppressDirectoryRefresh = true;
             CurrentDirectoryId = null;
             _suppressDirectoryRefresh = false;
         }
@@ -247,7 +246,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             ? null
             : (await _library.QueryAsync(new VideoQuery(Sort: VideoSort.RecentlyPlayed, Limit: 1))).FirstOrDefault();
         var anyVideo = items.Count > 0 || (await _library.QueryAsync(new VideoQuery(Limit: 1))).Count > 0;
-        if (generation != _refreshGeneration) return;   // 그사이 검색어가 또 바뀌었다
+        if (generation != _refreshGeneration) return;
 
         // 디렉토리나 검색 조건이 바뀌면 고른 것을 푼다. 보이지 않는 영상이 함께 옮겨지면 안 된다
         if (_shownQuery is { } shown && shown with { Sort = query.Sort } != query) ClearSelection();
@@ -338,7 +337,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>아직 펼치지 않은 영상이 남아 있다.</summary>
     [ObservableProperty] private bool _hasMore;
 
-    /// <summary>다음 묶음을 이어서 읽는다. 목록을 끝 가까이 내리면 화면이 부른다.</summary>
+    /// <summary>다음 묶음을 이어서 읽는다.</summary>
     public async Task LoadMoreAsync()
     {
         if (!HasMore || _loadingMore || _shownQuery is not { } query) return;
@@ -348,7 +347,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             var generation = _refreshGeneration;
             var items = await _library.QueryAsync(query with { Offset = Videos.Count });
-            if (generation != _refreshGeneration) return;   // 그사이 목록이 바뀌었다
+            if (generation != _refreshGeneration) return;
 
             // 스캔이 도는 중이면 순서가 밀려 이미 있는 영상이 다시 올 수 있다
             var shown = Videos.Select(v => v.VideoId).ToHashSet();
@@ -411,7 +410,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     [RelayCommand]
     private void ClearFilters()
     {
-        _suppressSearchRefresh = true;   // 아래에서 바로 조회하므로 디바운스 조회는 건너뛴다
+        _suppressSearchRefresh = true;
         SearchText = "";
         _suppressSearchRefresh = false;
         if (SelectedTag is null) _ = RefreshAsync();
@@ -423,7 +422,6 @@ public sealed partial class LibraryViewModel : ObservableObject
     {
         if (item.IsMissing)
         {
-            // 다시 찾기(FR-105)는 아직. 지금은 무엇이 문제인지만 알린다.
             Notify?.Invoke($"파일을 찾을 수 없습니다 — 옮겨졌거나 삭제됐습니다.\n{item.Path}");
             return;
         }
@@ -445,7 +443,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         await RefreshAsync();
     }
 
-    // ── 디렉토리 (D-10) ──────────────────────────────────────────────────────
+    // ── 디렉토리 ─────────────────────────────────────────────────────────────
 
     [RelayCommand]
     private void OpenDirectory(DirectoryCardItem item) => CurrentDirectoryId = item.Id;
@@ -555,7 +553,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             if (ids.Any(_selection.Contains)) ClearSelection();   // 옮기고 나면 끝난 선택이다
         });
 
-    // ── 목록에서 제거 (FR-108) ───────────────────────────────────────────────
+    // ── 목록에서 제거 ────────────────────────────────────────────────────────
 
     [RelayCommand]
     private async Task RemoveVideo(VideoCardItem item)
@@ -619,19 +617,18 @@ public sealed partial class LibraryViewModel : ObservableObject
         }
     }
 
-    // ── 폴더 · 스캔 (FR-104) ─────────────────────────────────────────────────
+    // ── 폴더 · 스캔 ──────────────────────────────────────────────────────────
 
     [RelayCommand]
     private async Task ManageFolders()
     {
         FoldersDialog?.Invoke();
-        await RefreshAsync();       // 폴더를 해제해 빠진 영상을 반영
-        await ScanFoldersAsync();   // 새로 추가한 폴더를 읽는다
+        await RefreshAsync();
+        await ScanFoldersAsync();
     }
 
     /// <summary>
     /// 등록된 폴더를 모두 훑는다. 이미 도는 중이면 끝난 뒤 한 번 더 돈다.
-    /// 아는 파일은 건너뛰므로 두 번째부터는 금방 끝난다.
     /// </summary>
     public Task ScanFoldersAsync()
     {
@@ -732,7 +729,7 @@ public sealed partial class SortOption(VideoSort sort, string label) : Observabl
     [ObservableProperty] private bool _isSelected;
 }
 
-/// <summary>라이브러리의 보기 방식. 설정 파일에 이름으로 저장하므로 이름을 바꾸지 않는다. (D-13)</summary>
+/// <summary>라이브러리의 보기 방식. 설정 파일에 이름으로 저장하므로 이름을 바꾸지 않는다.</summary>
 public enum LibraryLayout { Large, Small, List }
 
 public sealed partial class LayoutOption(LibraryLayout layout, string label, string icon) : ObservableObject
@@ -751,7 +748,7 @@ public sealed partial class TagChip(string name, int count) : ObservableObject
     [ObservableProperty] private bool _isSelected;
 }
 
-/// <summary>목록 카드 한 장. (UI-BLUEPRINT §3)</summary>
+/// <summary>목록 카드 한 장.</summary>
 public sealed partial class VideoCardItem : ObservableObject
 {
     public VideoCardItem(LibraryItem source, string thumbnailPath, DateTimeOffset now, string locationText = "", int thumbnailWidth = 480,
@@ -854,7 +851,7 @@ public sealed partial class VideoCardItem : ObservableObject
         }
         catch (Exception)
         {
-            return null;   // 깨진 썸네일은 없는 셈 친다
+            return null;
         }
     }
 }

@@ -18,9 +18,7 @@ public partial class PlayerView : UserControl
 
         // ★ XAML 이벤트 속성(PreviewMouseLeftButtonDown="…")으로 걸면 트랙 클릭을 받지 못한다.
         //   Slider 는 IsMoveToPointEnabled 일 때 자기 클래스 처리기에서 트랙 클릭을 "처리됨" 으로
-        //   표시하는데, 클래스 처리기는 인스턴스 처리기보다 먼저 돈다. 그래서 스크럽 시작이 불리지
-        //   않았고, 슬라이더 값만 잠깐 바뀌었다가 30Hz 갱신이 원래 위치로 되돌려 버렸다.
-        //   handledEventsToo 로 걸어야 한다.
+        //   표시하는데, 클래스 처리기는 인스턴스 처리기보다 먼저 돈다. handledEventsToo 로 걸어야 한다.
         Timeline.AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnTimelineDown), handledEventsToo: true);
         Timeline.AddHandler(PreviewMouseMoveEvent, new MouseEventHandler(OnTimelineMove), handledEventsToo: true);
         Timeline.AddHandler(PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler(OnTimelineUp), handledEventsToo: true);
@@ -82,7 +80,7 @@ public partial class PlayerView : UserControl
 
     private void OnOffsetValueClick(object sender, RoutedEventArgs e)
     {
-        // 조절 창은 포커스를 받지 않으므로 키보드로는 프리셋을 고를 수 없다. 키보드로 눌렀으면 메뉴를 띄운다 (NFR-11)
+        // 조절 창은 포커스를 받지 않으므로 키보드로는 프리셋을 고를 수 없다. 키보드로 눌렀으면 메뉴를 띄운다
         if (OffsetPresetButton.IsKeyboardFocused && InputManager.Current.MostRecentInputDevice is KeyboardDevice)
         {
             ClosePopups();
@@ -194,7 +192,7 @@ public partial class PlayerView : UserControl
 
     internal Border Controls => ControlsPanel;
 
-    // ── 타임라인 (FR-202) ────────────────────────────────────────────────────
+    // ── 타임라인 ─────────────────────────────────────────────────────────────
     //
     // 트랙이든 썸이든 누른 곳으로 바로 이동하고, 누른 채 끌면 따라간다. 드래그는 슬라이더가
     // 마우스를 직접 잡아서 처리한다 — WPF 기본 동작으로는 썸을 잡았을 때만 끌 수 있고,
@@ -237,8 +235,7 @@ public partial class PlayerView : UserControl
     /// ★ <c>Track.ValueFromPoint</c> 를 쓰면 안 된다. 그 메서드는 절대 위치가 아니라
     /// "썸의 현재 중심에서 떨어진 거리" 로 계산하는데, 썸 중심은 <b>마지막 레이아웃 시점</b>의 위치다.
     /// 재생 중에는 값이 30Hz 로 바뀌어 썸 위치가 한 박자 늦으므로 오차가 생기고, 누름 직후
-    /// 캡처로 생기는 이동 이벤트에서 한 번 더 누적된다. 재생 중 40% 를 눌렀는데 20% 로 간
-    /// 원인이었다(일시정지 중에는 값이 멈춰 있어 드러나지 않았다).
+    /// 캡처로 생기는 이동 이벤트에서 한 번 더 누적된다.
     /// </para>
     /// </summary>
     private double ValueAt(MouseEventArgs e)
@@ -256,7 +253,7 @@ public partial class PlayerView : UserControl
     }
 }
 
-/// <summary>두 수가 같은가. 지금 배속과 같은 프리셋을 표시한다.</summary>
+/// <summary>두 수가 같은가.</summary>
 public sealed class SameNumberConverter : IMultiValueConverter
 {
     /// <summary>XAML 트리거에서 비교할 값. <c>Tag</c> 는 object 라 문자열 "True" 와는 같지 않다.</summary>

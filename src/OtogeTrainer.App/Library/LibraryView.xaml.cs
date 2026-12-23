@@ -36,7 +36,7 @@ public partial class LibraryView : UserControl
         };
     }
 
-    // ── 정렬 · 보기 방식 (D-13) ──────────────────────────────────────────────
+    // ── 정렬 · 보기 방식 ─────────────────────────────────────────────────────
 
     /// <summary>이보다 좁으면 목록 보기에서 태그 칸을 뺀다. 제목이 먼저다.</summary>
     private const double NarrowWidth = 1100;
@@ -151,7 +151,7 @@ public partial class LibraryView : UserControl
 
     internal ScrollViewer List => ListScroll;
 
-    // ── 카드 클릭 · 여러 개 고르기 (D-11) ────────────────────────────────────
+    // ── 카드 클릭 · 여러 개 고르기 ───────────────────────────────────────────
 
     /// <summary>
     /// 그냥 클릭은 열기, Ctrl 은 고르기, Shift 는 여기까지 고르기. 하나라도 골라 둔 동안에는
@@ -175,7 +175,7 @@ public partial class LibraryView : UserControl
         else vm.ToggleSelection(item);
     }
 
-    // ── 끌어다 놓기로 옮기기 (D-10) ──────────────────────────────────────────
+    // ── 끌어다 놓기로 옮기기 ─────────────────────────────────────────────────
     //
     // 원본: 영상 카드 · 디렉토리 카드. 대상: 디렉토리 카드 · 경로 조각.
     // 앱 안의 데이터 형식으로만 주고받는다 — 탐색기에서 끌어온 파일(영상 열기)은 창이 따로 처리한다.
@@ -207,7 +207,7 @@ public partial class LibraryView : UserControl
 
     private void OnDropTargetDragOver(object sender, DragEventArgs e)
     {
-        if (!e.Data.GetDataPresent(DragFormat)) return;   // 파일 끌어오기는 창에 맡긴다
+        if (!e.Data.GetDataPresent(DragFormat)) return;
 
         var ok = CanDrop(e.Data.GetData(DragFormat), TargetOf(sender));
         e.Effects = ok ? DragDropEffects.Move : DragDropEffects.None;
@@ -241,7 +241,7 @@ public partial class LibraryView : UserControl
         }
     }
 
-    /// <summary>놓을 곳. 값이 없으면 대상이 아니다. <c>Id</c> 가 null 이면 최상위.</summary>
+    /// <summary>놓을 곳. 값이 없으면 대상이 아니다.</summary>
     private static DropTarget? TargetOf(object sender) => (sender as FrameworkElement)?.DataContext switch
     {
         DirectoryCardItem d => new DropTarget(d.Id),

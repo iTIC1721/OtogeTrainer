@@ -4,7 +4,7 @@ using Xunit;
 
 namespace OtogeTrainer.Data.Tests;
 
-/// <summary>M2 — 폴더 · 검색 · 태그 · 스캔. (FR-104 · 106 · 107 · 405)</summary>
+/// <summary>폴더 · 검색 · 태그 · 스캔.</summary>
 public sealed class FolderAndTagTests : IAsyncLifetime
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "otoge-lib-" + Guid.NewGuid().ToString("N"));
@@ -46,7 +46,7 @@ public sealed class FolderAndTagTests : IAsyncLifetime
     {
         var path = Path.Combine(_dir, "v1.db");
 
-        // v1 스키마만 있는 DB 를 만든다 — 실제 M1 사용자의 DB
+        // v1 스키마만 있는 DB 를 만든다
         await using (var conn = new SqliteConnection($"Data Source={path}"))
         {
             await conn.OpenAsync();
@@ -73,7 +73,7 @@ public sealed class FolderAndTagTests : IAsyncLifetime
         Assert.Equal(["iidx"], await lib.GetVideoTagsAsync(1));
     }
 
-    // ── 검색 · 정렬 (FR-106) ─────────────────────────────────────────────────
+    // ── 검색 · 정렬 ──────────────────────────────────────────────────────────
 
     [Fact]
     public async Task 조회는_재생하지_않은_영상도_포함하고_기본은_최근_재생_순이다()
@@ -128,7 +128,7 @@ public sealed class FolderAndTagTests : IAsyncLifetime
         Assert.Equal(["100%_clear"], await Titles(new VideoQuery("100%_")));
     }
 
-    // ── 태그 (FR-107) ────────────────────────────────────────────────────────
+    // ── 태그 ─────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task 태그를_붙이고_필터하고_목록에_함께_실린다()
@@ -181,7 +181,7 @@ public sealed class FolderAndTagTests : IAsyncLifetime
         Assert.Empty(await _lib.GetTagsAsync());
     }
 
-    // ── 폴더 (FR-104 · FR-405) ───────────────────────────────────────────────
+    // ── 폴더 ─────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task 폴더는_정규화된_경로로_한_번만_등록된다()

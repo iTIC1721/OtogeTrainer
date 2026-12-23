@@ -6,12 +6,8 @@ using OtogeTrainer.Core.Playback;
 namespace OtogeTrainer.App.Settings;
 
 /// <summary>
-/// 오프셋 프리셋 — 자주 쓰는 오프셋 값에 이름을 붙여 두고 영상에 한 번에 적용한다. (D-9)
-/// <para>
-/// 적용은 그 순간의 <b>복사</b>다. 나중에 프리셋 값을 고쳐도 이미 적용한 영상은 바뀌지 않는다 —
-/// 폴더 기본 오프셋을 없앤 이유(상속이 관리하기 어려움)를 되풀이하지 않기 위해서다.
-/// </para>
-/// <para>앱 전체에 하나. 입력 가드의 키 배치처럼 설정 창 · 플레이어 · 셸이 같은 객체를 본다.</para>
+/// 오프셋 프리셋 — 자주 쓰는 오프셋 값에 이름을 붙여 두고 영상에 한 번에 적용한다.
+/// <para>적용은 그 순간의 <b>복사</b>다. 나중에 프리셋 값을 고쳐도 이미 적용한 영상은 바뀌지 않는다.</para>
 /// </summary>
 public sealed class OffsetPresetList
 {

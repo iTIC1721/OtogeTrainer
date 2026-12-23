@@ -6,10 +6,7 @@ using OtogeTrainer.Input;
 
 namespace OtogeTrainer.App.Settings;
 
-/// <summary>
-/// 설정 창. 재생 중 동작 키(D-8)와 오프셋 프리셋(D-9).
-/// <para>바꾸는 즉시 적용 · 저장된다. 확인 · 취소 버튼이 없다.</para>
-/// </summary>
+/// <summary>설정 창. 재생 중 동작 키와 오프셋 프리셋. 바꾸는 즉시 적용 · 저장된다.</summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly PlaybackKeyMap _map;
@@ -100,7 +97,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Notice = "기본 배치(F1 ~ F7 · F11)로 되돌렸습니다.";
     }
 
-    // ── 오프셋 프리셋 (D-9) ──────────────────────────────────────────────────
+    // ── 오프셋 프리셋 ────────────────────────────────────────────────────────
 
     public OffsetPresetList OffsetPresets { get; }
 

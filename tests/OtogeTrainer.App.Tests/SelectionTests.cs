@@ -4,7 +4,7 @@ using Xunit;
 
 namespace OtogeTrainer.App.Tests;
 
-/// <summary>영상 여러 개를 골라 한꺼번에 옮기기. (D-11)</summary>
+/// <summary>영상 여러 개를 골라 한꺼번에 옮기기.</summary>
 public sealed class SelectionTests
 {
     private const int Total = LibraryViewModel.PageSize + 20;

@@ -4,7 +4,7 @@ using System.Windows.Media;
 
 namespace OtogeTrainer.App.Controls;
 
-/// <summary>너비에 맞춰 열 수를 정하고, 남는 폭은 카드에 고르게 나눠 준다. 오른쪽이 비지 않는다.</summary>
+/// <summary>너비에 맞춰 열 수를 정하고, 남는 폭은 카드에 고르게 나눠 준다.</summary>
 public sealed class AdaptiveGrid : Panel
 {
     public double MinItemWidth { get; set; } = 260;
@@ -52,7 +52,7 @@ public sealed class AdaptiveGrid : Panel
     }
 }
 
-/// <summary>오른쪽으로 붙여 한 줄로 놓는다. 자리가 모자라면 <b>뒤쪽부터 통째로 숨긴다</b> — 글자가 잘리지 않는다.</summary>
+/// <summary>오른쪽으로 붙여 한 줄로 놓는다. 자리가 모자라면 <b>뒤쪽부터 통째로 숨긴다</b>.</summary>
 public sealed class FitPanel : Panel
 {
     public double Gap { get; set; } = 16;

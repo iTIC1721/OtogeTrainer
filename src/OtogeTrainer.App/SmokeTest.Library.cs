@@ -21,7 +21,6 @@ internal sealed partial class SmokeTest
         await shell.BackToLibraryAsync();
         Check(shell.Library.Videos.Count == 1 && shell.Library.Videos[0].BookmarkText == "북마크 1", "준비: 기록이 있는 영상 1편");
 
-        // ── 9. 실패 경로 ────────────────────────────────────────────────
         Emit("");
         Emit("9. 열 수 없는 파일");
         var junk = Path.Combine(paths.DataDirectory, "not-a-video.mp4");
@@ -34,7 +33,6 @@ internal sealed partial class SmokeTest
         Check(shell.Library.Videos.All(v => v.Path != junk), "열리지 않는 파일은 목록에 남지 않음",
               $"{shell.Library.Videos.Count}건");
 
-        // ── 9-2. 폴더 · 검색 · 태그 · 폴더 오프셋 ─────────────────────────
         Emit("");
         Emit("9-2. 녹화 폴더 · 검색 · 태그 · 오프셋 프리셋 (FR-104 / 106 / 107 · D-9)");
         shell.Notice = null;
@@ -106,7 +104,7 @@ internal sealed partial class SmokeTest
         Capture(tagWindow, "m2-tags.png");
         tagWindow.Close();
 
-        // ── 오프셋 프리셋 (D-9) ──
+        // ── 오프셋 프리셋 ──
         var capturePreset = shell.OffsetPresets.Add("캡처보드 A", 50)!;
         await shell.Library.OpenVideoCommand.ExecuteAsync(thirty);
         await WaitUntil(() => player.HasVideo);
@@ -144,7 +142,6 @@ internal sealed partial class SmokeTest
         Check(shell.Library.Videos.Count == 3 && shell.Library.FolderCount == 0,
               "폴더 해제 → 손대지 않은 영상만 빠짐", $"{shell.Library.Videos.Count}/{assetCount}");
 
-        // ── 9-3. 디렉토리 (D-10) ────────────────────────────────────────
         Emit("");
         Emit("9-3. 디렉토리 — 파일 위치와 무관한 앱 안의 분류 (D-10)");
         var lib = shell.Library;
@@ -258,7 +255,6 @@ internal sealed partial class SmokeTest
         Check((await folderLib.GetAsync(clipCard.VideoId))?.DirectoryId == iidxId && File.Exists(clip),
               "영상 기록 · 파일은 그대로");
 
-        // ── 9-4. 목록에서 제거 · 제외 목록 (FR-108) ─────────────────────
         Emit("");
         Emit("9-4. 목록에서 제거 · 제외 목록 (FR-108)");
         shell.Notice = null;
@@ -304,7 +300,6 @@ internal sealed partial class SmokeTest
         Check(lib.Videos.Any(v => v.Path == clip) && await folderLib.GetExcludedCountAsync() == 1,
               "최상위에 다시 보이고 제외 목록에서 빠짐");
 
-        // ── 9-5. 목록 이어 읽기 ─────────────────────────────────────────
         Emit("");
         Emit("9-5. 영상이 많을 때 목록 이어 읽기");
         const int many = Library.LibraryViewModel.PageSize + 50;
@@ -326,7 +321,6 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => lib.Videos.Count == many);
         Check(lib.Videos.Count == many && !lib.HasMore, "끝까지 내리면 나머지가 이어짐", $"{lib.Videos.Count}/{many}");
 
-        // ── 9-6. 여러 개 골라 옮기기 (D-11) ─────────────────────────────
         Emit("");
         Emit("9-6. 여러 영상을 골라 한꺼번에 옮기기 (D-11)");
         Capture(window, "m3-library-scrolled.png");
@@ -356,7 +350,7 @@ internal sealed partial class SmokeTest
               $"{(await lib.VideoIdsInAsync(target)).Count}/{many}");
     }
 
-    /// <summary>정렬 메뉴와 보기 방식 세 가지. 끝나면 큰 카드로 되돌린다. (D-13)</summary>
+    /// <summary>정렬 메뉴와 보기 방식 세 가지. 끝나면 큰 카드로 되돌린다.</summary>
     private async Task CheckLayoutsAsync()
     {
         var lib = shell.Library;

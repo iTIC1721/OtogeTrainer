@@ -3,11 +3,8 @@ using System.Windows.Input;
 namespace OtogeTrainer.Input;
 
 /// <summary>
-/// 재생 중에도 동작하는 조작. ESC 를 제외하면 재생 중 앱이 반응하는 키는 이것뿐이다. (D-8)
-/// <para>
-/// 원래는 영상 위 마우스 제스처였으나, 마우스를 쓰는 리듬게임이 있어 영상 위 마우스 조작을
-/// 없애고 키로 옮겼다.
-/// </para>
+/// 재생 중에도 동작하는 조작. ESC 를 제외하면 재생 중 앱이 반응하는 키는 이것뿐이다.
+/// <para>영상 위 마우스 제스처를 쓰지 않는 것은 마우스를 쓰는 리듬게임이 있기 때문이다.</para>
 /// </summary>
 public enum PlaybackAction
 {
@@ -24,7 +21,7 @@ public enum PlaybackAction
 }
 
 /// <summary>
-/// <see cref="PlaybackAction"/> 마다 키 하나. 설정에서 ESC 를 제외한 아무 키로나 바꿀 수 있다. (D-8)
+/// <see cref="PlaybackAction"/> 마다 키 하나. 설정에서 ESC 를 제외한 아무 키로나 바꿀 수 있다.
 /// </summary>
 public sealed class PlaybackKeyMap
 {
@@ -49,7 +46,7 @@ public sealed class PlaybackKeyMap
 
     public PlaybackKeyMap() => ResetToDefaults();
 
-    /// <summary>설정이 바뀌었다. 저장과 화면 갱신에 쓴다.</summary>
+    /// <summary>설정이 바뀌었다.</summary>
     public event EventHandler? Changed;
 
     /// <summary>동작에 지정된 키. 해제했으면 null.</summary>
@@ -58,7 +55,7 @@ public sealed class PlaybackKeyMap
     /// <summary>
     /// 지정할 수 있는 키인가.
     /// <list type="bullet">
-    /// <item>ESC — 일시정지 전용이라 다른 동작에 줄 수 없다 (D-3)</item>
+    /// <item>ESC — 일시정지 전용이라 다른 동작에 줄 수 없다</item>
     /// <item>Windows 키 — 시작 메뉴가 먼저 가져간다</item>
     /// <item>System · ImeProcessed 등 — 실제 키가 아니라 래퍼. 호출 측이 벗겨서 넘겨야 한다</item>
     /// </list>

@@ -15,7 +15,7 @@ using OtogeTrainer.Playback.Mpv;
 namespace OtogeTrainer.M0;
 
 /// <summary>
-/// M0-1 ~ M0-5, M0-7, M0-8 검증 하네스.
+/// 재생 엔진 검증 하네스.
 /// <para>
 /// 눈으로 보는 확인 외에, 프레임 스텝과 정확 시크는 <b>자동 검사</b>로 판정한다.
 /// 타임코드가 번인된 클립을 쓰면 화면의 숫자와 엔진이 보고하는 프레임 번호를
@@ -37,7 +37,7 @@ public partial class PlaybackWindow : Window
     {
         InitializeComponent();
 
-        // M0-7 검증 창에도 같은 가드를 건다. 이게 없으면 WPF 가 키를 먼저 먹어서
+        // 이 창에도 같은 가드를 건다. 이게 없으면 WPF 가 키를 먼저 먹어서
         // "mpv 가 키를 먹는지" 를 판단할 수 없다.
         _guard = new WindowInputGuard(this, isPlaying: () => _mpv.IsAlive && !_mpv.Paused);
         _guard.EscapePressed += () => { _mpv.Paused = true; SyncPlayButton(); };
@@ -72,7 +72,7 @@ public partial class PlaybackWindow : Window
     }
 
     /// <summary>
-    /// M0-1 검증. 임베딩된 창에 mpv 가 실제로 렌더하는지는 속성만 봐서는 알 수 없으므로,
+    /// 임베딩된 창에 mpv 가 실제로 렌더하는지는 속성만 봐서는 알 수 없으므로,
     /// VO 가 그린 결과를 <c>screenshot … window</c> 로 파일에 뽑아 눈으로 확인한다.
     /// </summary>
     public async Task<string> RunWindowTestAsync(string clip, string outPng)
@@ -102,7 +102,7 @@ public partial class PlaybackWindow : Window
         sb.AppendLine($"  드랍 프레임      {_mpv.DroppedFrames?.ToString() ?? "-"}");
         sb.AppendLine();
 
-        // ── M1 사전 검증: 영상 위 마우스 입력이 엔진 창이 아니라 표면으로 오는가 ──
+        // ── 영상 위 마우스 입력이 엔진 창이 아니라 표면으로 오는가 ──
         var auto = _host.Diagnose();                       // WM_PARENTNOTIFY 가 이미 처리한 상태
         _host.EnableEngineWindowsForDiagnostics();         // 대조군: 비활성화를 되돌린다
         await Task.Delay(100);
@@ -213,7 +213,7 @@ public partial class PlaybackWindow : Window
     private void OnFrameForward(object sender, RoutedEventArgs e) => _mpv.FrameStep();
     private void OnFrameBack(object sender, RoutedEventArgs e) => _mpv.FrameBackStep();
 
-    // FR-303 — 점프량 = 기준(5초) × 현재 배속 (D-2)
+    // 점프량 = 기준(5초) × 현재 배속
     private void OnSeekForward(object sender, RoutedEventArgs e)
         => _mpv.SeekRelativeExact(_jumpBaseSeconds * _mpv.Speed);
 
@@ -231,7 +231,7 @@ public partial class PlaybackWindow : Window
 
     private void OnOffsetReset(object sender, RoutedEventArgs e) => _mpv.AudioDelay = 0;
 
-    // ── 자동 검사 (M0-2 / M0-5) ──────────────────────────────────────────────
+    // ── 자동 검사 ────────────────────────────────────────────────────────────
     //
     // 판정 로직은 PlaybackVerifier 에 있다. --selftest 헤드리스 모드와 같은 코드를
     // 써야 GUI 로 본 결과와 자동 검사 결과가 갈라지지 않는다.
@@ -276,7 +276,7 @@ public partial class PlaybackWindow : Window
         var containerFps = _mpv.ContainerFps;
         var vfFps = _mpv.EstimatedVfFps;
 
-        // M0-8 — 컨테이너 fps 와 실측 fps 가 벌어지면 VFR 을 의심한다.
+        // 컨테이너 fps 와 실측 fps 가 벌어지면 VFR 을 의심한다.
         var vfrHint = containerFps is > 0 && vfFps is > 0 && Math.Abs(containerFps.Value - vfFps.Value) > 1.0
             ? "  ⚠ VFR 의심"
             : "";

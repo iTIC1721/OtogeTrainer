@@ -13,11 +13,11 @@ using OtogeTrainer.Input;
 namespace OtogeTrainer.M0;
 
 /// <summary>
-/// M0-6 검증 하네스.
+/// 입력 가드 검증 하네스.
 /// <para>
 /// 단위 테스트는 <see cref="InputGate"/> 의 판정 로직만 검증한다. 실제 사고는 WPF의 기본 동작
 /// (포커스된 버튼을 Space가 누름, Alt가 시스템 메뉴를 엶 등)에서 나므로, 여기서는 그 경로들을
-/// 일부러 깔아 두고 <b>자동으로 검출</b>한다. SPEC §6.2 표가 곧 이 창의 검사 항목이다.
+/// 일부러 깔아 두고 <b>자동으로 검출</b>한다.
 /// </para>
 /// <para>
 /// "입력 가드 사용"을 끄면 같은 조작에서 누출이 재현된다 — 각 완화책이 실제로 필요한지
@@ -102,7 +102,7 @@ public partial class MainWindow : Window
 
     private void OnPreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        // 재생 중 키보드로 포커스가 옮겨다니면 §6.2-4 / §6.2-5 누출이다.
+        // 재생 중 키보드로 포커스가 옮겨다니면 누출이다.
         if (_isPlaying && !MouseWasRecent && e.NewFocus is not Window)
             RecordLeak($"§6.2-4/5  재생 중 포커스 이동 → {Describe(e.NewFocus)}");
     }
@@ -114,7 +114,7 @@ public partial class MainWindow : Window
             RecordLeak("§6.2-3  재생 중 슬라이더 값이 키보드로 변경됨");
     }
 
-    /// <summary>컨트롤 바 버튼이 키보드(Space/Enter)로 활성화됐는지 검사한다. (§6.2-2)</summary>
+    /// <summary>컨트롤 바 버튼이 키보드(Space/Enter)로 활성화됐는지 검사한다.</summary>
     private bool WasActivatedByKeyboard(string label)
     {
         if (!_isPlaying || MouseWasRecent) return false;
@@ -237,7 +237,7 @@ public partial class MainWindow : Window
         RenderLeaks();
     }
 
-    // ── 가드 적용 (§6.2-2 / -4 / -5 완화책) ──────────────────────────────────
+    // ── 가드 적용 ────────────────────────────────────────────────────────────
 
     private void OnGuardToggled(object sender, RoutedEventArgs e) => RenderState();
 
@@ -304,15 +304,14 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// <b>하네스 전용이다. 제품(M1)으로 옮기지 말 것.</b>
+    /// <b>하네스 전용이다. 제품으로 옮기지 말 것.</b>
     /// <para>
-    /// SPEC §6.3 은 재생 중 삼킨 키를 "로그도 남기지 않고 조용히 버린다" 로 규정한다.
-    /// 판정은 O(1) 이어야 하고(NFR-05), 키 입력 내용을 저장하지 않아야 하기 때문(NFR-12).
+    /// 제품에서는 재생 중 삼킨 키를 기록하지 않는다. 판정은 O(1) 이어야 하고,
+    /// 키 입력 내용을 저장하지 않아야 하기 때문.
     /// </para>
     /// <para>
     /// 여기서 로그를 남기는 이유는 진단 때문이다. "삼켰다" 와 "이벤트가 도달하지 않았다" 는
-    /// 겉보기가 같아서, 판정 결과가 찍히는지로만 구분할 수 있다. 실제로 ClearFocus 로 키
-    /// 이벤트가 통째로 소실되던 버그를 이 로그로 잡았다.
+    /// 겉보기가 같아서, 판정 결과가 찍히는지로만 구분할 수 있다.
     /// </para>
     /// <para>메모리에만 남으며(12,000자에서 잘림) 파일로 나가지 않는다.</para>
     /// </summary>

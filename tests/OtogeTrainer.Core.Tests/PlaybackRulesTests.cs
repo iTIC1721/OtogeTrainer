@@ -58,7 +58,6 @@ public class SpeedRulesTests
 
 public class JumpRulesTests
 {
-    // D-2 확정 표 그대로
     [Theory]
     [InlineData(0.25, 1250)]
     [InlineData(0.5, 2500)]

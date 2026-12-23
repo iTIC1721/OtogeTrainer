@@ -2,7 +2,7 @@ using System.IO;
 
 namespace OtogeTrainer.App;
 
-/// <summary>앱 데이터가 놓이는 곳. (SPEC §8.1)</summary>
+/// <summary>앱 데이터가 놓이는 곳.</summary>
 public sealed class AppPaths
 {
     public AppPaths(string dataDirectory)
@@ -34,7 +34,6 @@ public sealed class AppPaths
     public string ThumbnailFor(string fingerprint)
         => Path.Combine(ThumbnailDirectory, fingerprint[(fingerprint.IndexOf(':') + 1)..] + ".jpg");
 
-    /// <summary>재생 가능한 파일. (FR-101)</summary>
     public static bool IsVideoFile(string path) => Core.Library.VideoFiles.IsVideo(path);
 
     public const string OpenFileFilter =

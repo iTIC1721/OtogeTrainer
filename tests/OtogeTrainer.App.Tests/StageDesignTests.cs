@@ -6,7 +6,7 @@ using Xunit;
 
 namespace OtogeTrainer.App.Tests;
 
-/// <summary>"무대" 디자인(D-12)의 화면 로직: 영상에서 뽑는 색 · 맨 위의 큰 영상 · 재생 중 키 안내.</summary>
+/// <summary>"무대" 디자인의 화면 로직: 영상에서 뽑는 색 · 맨 위의 큰 영상 · 재생 중 키 안내.</summary>
 public sealed class StageDesignTests
 {
     private static byte[] Pixels(params (Color Color, int Count)[] parts)

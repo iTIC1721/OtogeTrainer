@@ -104,7 +104,7 @@ public sealed class SqliteVideoLibraryTests : IAsyncLifetime
         Assert.Single(await _lib.GetBookmarksAsync(moved.Id));
     }
 
-    // ── 최근 목록 (FR-102) ───────────────────────────────────────────────────
+    // ── 최근 목록 ────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task 한_번도_재생하지_않은_영상은_최근_목록에_없다()
@@ -144,7 +144,7 @@ public sealed class SqliteVideoLibraryTests : IAsyncLifetime
         Assert.Equal(_clock.Now.AddMinutes(1), reloaded.LastPlayedAt);
     }
 
-    // ── 상태 복원 (FR-103) ───────────────────────────────────────────────────
+    // ── 상태 복원 ────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task 위치_배속_오프셋_길이가_저장되고_다시_읽힌다()
@@ -177,7 +177,7 @@ public sealed class SqliteVideoLibraryTests : IAsyncLifetime
         Assert.Equal(4.0, r.LastSpeed);
     }
 
-    // ── 북마크 (FR-321 / FR-322) ─────────────────────────────────────────────
+    // ── 북마크 ───────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task 북마크를_저장_덮어쓰기_삭제할_수_있다()
@@ -234,7 +234,7 @@ public sealed class SqliteVideoLibraryTests : IAsyncLifetime
         Assert.Equal(222, (await _lib.GetBookmarksAsync(b.Id))[0].PositionMs);
     }
 
-    // ── 삭제 (FR-108) ────────────────────────────────────────────────────────
+    // ── 삭제 ─────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task 목록에서_제거하면_북마크도_함께_지워진다()
@@ -253,7 +253,7 @@ public sealed class SqliteVideoLibraryTests : IAsyncLifetime
         Assert.Equal(0L, await cmd.ExecuteScalarAsync());
     }
 
-    // ── 영속성 (NFR-08) ──────────────────────────────────────────────────────
+    // ── 영속성 ───────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task 새_인스턴스로_다시_열어도_데이터가_남아_있다()

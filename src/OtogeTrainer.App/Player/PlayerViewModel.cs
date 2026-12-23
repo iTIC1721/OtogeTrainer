@@ -14,7 +14,7 @@ namespace OtogeTrainer.App.Player;
 /// <summary>
 /// 플레이어 화면. 엔진 상태를 30Hz 로 읽어 표시하고, 영상별 상태를 라이브러리에 저장한다.
 /// <para>
-/// 저장 시점: 북마크·오프셋은 변경 즉시(NFR-08). 위치·배속은 일시정지할 때, 화면을 떠날 때,
+/// 저장 시점: 북마크·오프셋은 변경 즉시. 위치·배속은 일시정지할 때, 화면을 떠날 때,
 /// 재생 중 5초마다.
 /// </para>
 /// </summary>
@@ -72,7 +72,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty] private bool _isScrubbing;
     [ObservableProperty] private string? _errorMessage;
 
-    /// <summary>이 영상의 화면 색. 지난번에 남긴 썸네일에서 뽑는다 — 처음 여는 영상은 기본색. (D-12)</summary>
+    /// <summary>이 영상의 화면 색. 지난번에 남긴 썸네일에서 뽑는다 — 처음 여는 영상은 기본색.</summary>
     [ObservableProperty] private ArtPalette _palette = ArtPalette.Default;
 
     [ObservableProperty]
@@ -104,7 +104,7 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     public string SpeedText => $"{Speed:0.00}×";
 
-    /// <summary>현재 배속에서 한 번 점프할 때 실제로 넘어가는 길이. 버튼 라벨에 쓴다. (UI-BLUEPRINT §4)</summary>
+    /// <summary>현재 배속에서 한 번 점프할 때 실제로 넘어가는 길이. 버튼 라벨에 쓴다.</summary>
     public string JumpText => $"{JumpRules.Amount(Speed).TotalSeconds:0.##}s";
 
     public string OffsetText => OffsetMs switch
@@ -114,20 +114,20 @@ public sealed partial class PlayerViewModel : ObservableObject
         _ => $"{OffsetMs} ms",
     };
 
-    /// <summary>FR-406 — 프레임 수 병기.</summary>
+    /// <summary>프레임 수 병기.</summary>
     public string OffsetFramesText => _engine.FrameRate is { } fps && OffsetMs != 0
         ? $"약 {OffsetRules.ToFrames(OffsetMs, fps):+0.0;-0.0}프레임"
         : "";
 
     public bool HasVideo => Current is not null && !IsLoading;
 
-    /// <summary>재생 중이라 앱 단축키가 막혀 있는가. 배지 표시용. (FR-505)</summary>
+    /// <summary>재생 중이라 앱 단축키가 막혀 있는가.</summary>
     public bool IsPlaying => HasVideo && !IsPaused;
 
     /// <summary>셸이 연결한다. 알림 배너에 메시지를 띄운다.</summary>
     public Action<string>? Notify { get; set; }
 
-    /// <summary>화면을 떠나 라이브러리로 돌아가길 원한다. (Alt+← / ◀ 라이브러리, FR-511)</summary>
+    /// <summary>화면을 떠나 라이브러리로 돌아가길 원한다. (Alt+← / ◀ 라이브러리)</summary>
     public event EventHandler? BackRequested;
 
     partial void OnIsPausedChanged(bool value) => OnPlayStateChanged();
@@ -150,7 +150,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     // ── 열기 / 닫기 ──────────────────────────────────────────────────────────
 
     /// <summary>
-    /// 영상을 열고 마지막 상태를 복원한다. (FR-103)
+    /// 영상을 열고 마지막 상태를 복원한다.
     /// <para>
     /// 엔진은 일시정지 상태로 파일을 연다. 그 상태에서 배속·오프셋·위치를 먼저 적용하므로
     /// 첫 프레임이 이미 복원된 위치에서 보이고, 소리도 새지 않는다.
@@ -176,7 +176,7 @@ public sealed partial class PlayerViewModel : ObservableObject
             await ReloadBookmarksAsync(record.Id);
 
             await _engine.LoadAsync(record.Path);
-            if (generation != _openGeneration) return null;   // 그사이 다른 영상을 열었다
+            if (generation != _openGeneration) return null;
 
             _engine.Speed = record.LastSpeed ?? SpeedRules.Default;
             ApplyAudio();
@@ -240,7 +240,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         {
             await SaveStateAsync();
 
-            // 떠나는 순간의 프레임을 썸네일로 쓴다. 최근 목록에서 "어디까지 봤는지" 가 보인다. (FR-102)
+            // 떠나는 순간의 프레임을 썸네일로 쓴다. 최근 목록에서 "어디까지 봤는지" 가 보인다.
             await _engine.SaveFrameAsync(_paths.ThumbnailFor(video.Fingerprint));
             return null;
         }
@@ -310,7 +310,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         Refresh();
     }
 
-    /// <summary>ESC · 창 비활성화. 이미 멈춰 있으면 아무 일도 하지 않는다. (FR-504 / D-3)</summary>
+    /// <summary>ESC · 창 비활성화. 이미 멈춰 있으면 아무 일도 하지 않는다.</summary>
     public void Pause()
     {
         if (!HasVideo || _engine.IsPaused) return;
@@ -325,7 +325,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         _engine.StepFrame(direction);
     }
 
-    /// <summary>5초 × 배속 점프. (FR-303 / D-2)</summary>
+    /// <summary>5초 × 배속 점프.</summary>
     [RelayCommand]
     public void Jump(int direction)
     {
@@ -334,7 +334,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 타임라인을 눌렀다. 누른 곳으로 곧바로 이동한다. (FR-202)
+    /// 타임라인을 눌렀다. 누른 곳으로 곧바로 이동한다.
     /// <para>
     /// 드래그 중에는 엔진 위치로 타임라인을 덮어쓰지 않는다 — 덮어쓰면 끄는 손 밑에서 썸이 튄다.
     /// </para>
@@ -350,8 +350,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     /// <summary>
     /// 끄는 중. 표시는 즉시 따라가고, 영상은 <see cref="ScrubSeekInterval"/> 마다 따라온다.
     /// <para>
-    /// 초안(UI-BLUEPRINT §4)은 "놓을 때만 시크" 였으나, 끄는 동안 영상이 멈춰 있으면 원하는
-    /// 장면을 찾을 수 없어 미리보기 시크를 한다.
+    /// 끄는 동안 영상이 멈춰 있으면 원하는 장면을 찾을 수 없어 미리보기 시크를 한다.
     /// </para>
     /// </summary>
     public void UpdateScrub(double seconds)
@@ -397,7 +396,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         PersistState();
     }
 
-    // ── 볼륨 · 음소거 (FR-206) ───────────────────────────────────────────────
+    // ── 볼륨 · 음소거 ────────────────────────────────────────────────────────
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VolumeIcon))]
@@ -474,14 +473,14 @@ public sealed partial class PlayerViewModel : ObservableObject
     [RelayCommand]
     public void ResetOffset() => ApplyOffset(0);
 
-    /// <summary>오프셋 프리셋. 메뉴는 PlayerView 가 이 목록으로 만든다. (D-9)</summary>
+    /// <summary>오프셋 프리셋.</summary>
     public OffsetPresetList OffsetPresets { get; }
 
     /// <summary>프리셋 값을 이 영상의 오프셋으로 복사한다.</summary>
     [RelayCommand]
     public void ApplyOffsetPreset(OffsetPreset preset) => ApplyOffset(preset.OffsetMs);
 
-    /// <summary>지금 오프셋을 새 프리셋으로. 이름은 설정 창에서 고친다. 꽉 찼으면 null.</summary>
+    /// <summary>지금 오프셋을 새 프리셋으로. 꽉 찼으면 null.</summary>
     public OffsetPreset? AddCurrentOffsetAsPreset() => OffsetPresets.Add(null, OffsetMs);
 
     private void ApplyOffset(int ms)
@@ -491,7 +490,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         OffsetMs = _engine.AudioDelayMs;
         Current = video with { AvOffsetMs = OffsetMs };
         var saved = OffsetMs;
-        Persist(() => _library.SaveOffsetAsync(video.Id, saved));   // 즉시 저장 (NFR-08)
+        Persist(() => _library.SaveOffsetAsync(video.Id, saved));
     }
 
     // ── 북마크 ───────────────────────────────────────────────────────────────
@@ -514,7 +513,7 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     /// <summary>
     /// 현재 위치를 저장한다. 요청한 시각이 아니라 엔진이 보고하는 <b>스냅된 실제 위치</b>를
-    /// 저장해야 점프했을 때 같은 프레임으로 돌아온다. (M0-FINDINGS §5)
+    /// 저장해야 점프했을 때 같은 프레임으로 돌아온다.
     /// </summary>
     [RelayCommand]
     public void SaveSlot(int slot)
@@ -546,7 +545,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     [RelayCommand]
     public void Back() => BackRequested?.Invoke(this, EventArgs.Empty);
 
-    // ── 재생 중 동작 키 (D-8) ────────────────────────────────────────────────
+    // ── 재생 중 동작 키 ──────────────────────────────────────────────────────
 
     /// <summary>
     /// 재생 중에도 동작하는 키가 눌렸다. 자동 반복 입력은 연속으로 해도 되는 동작(점프 · 프레임)만 받는다 —
@@ -567,7 +566,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 제목 줄의 키 안내. 재생 중에는 지금 듣는 키만, 일시정지 중에는 재생하는 키만 보여 준다. (FR-505)
+    /// 제목 줄의 키 안내. 재생 중에는 지금 듣는 키만, 일시정지 중에는 재생하는 키만 보여 준다.
     /// 앞에 있을수록 중요하다 — 창이 좁으면 뒤쪽부터 빠진다.
     /// </summary>
     public IReadOnlyList<KeyHint> KeyHints
@@ -593,7 +592,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         }
     }
 
-    // ── 단축키 (일시정지 상태에서만 도달, UI-BLUEPRINT §9) ────────────────────
+    // ── 단축키 (일시정지 상태에서만 도달) ─────────────────────────────────────
 
     public bool HandleShortcut(KeyEventContext ctx)
     {
@@ -605,7 +604,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         if (alt)
         {
             if (key != Key.Left) return false;
-            Back();                                               // FR-511
+            Back();
             return true;
         }
 

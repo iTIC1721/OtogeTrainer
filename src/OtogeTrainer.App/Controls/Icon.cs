@@ -23,8 +23,6 @@ public sealed class Icon : FrameworkElement
 
     public Brush Foreground { get => (Brush)GetValue(ForegroundProperty); set => SetValue(ForegroundProperty, value); }
 
-    /// <param name="Fill">채울 도형.</param>
-    /// <param name="Line">선으로 그릴 도형.</param>
     private sealed record Shape(Geometry? Fill, Geometry? Line, double Thickness);
 
     private static readonly Dictionary<string, Shape> Shapes = new()

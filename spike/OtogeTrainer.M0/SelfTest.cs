@@ -10,12 +10,8 @@ using OtogeTrainer.Playback.Mpv;
 namespace OtogeTrainer.M0;
 
 /// <summary>
-/// 창 없이 M0-2 ~ M0-5, M0-8 을 돌리고 결과를 표준 출력과 파일로 남긴다.
+/// 창 없이 PlaybackVerifier 검사를 돌리고 결과를 표준 출력과 파일로 남긴다.
 /// <para><c>OtogeTrainer.M0.exe --selftest [영상경로]</c></para>
-/// <para>
-/// GUI 버튼만 있으면 결과를 사람이 눈으로 읽고 옮겨 적어야 한다. 자동화해 두면
-/// 회귀가 생겼을 때 바로 드러난다.
-/// </para>
 /// </summary>
 public static class SelfTest
 {
@@ -102,7 +98,7 @@ public static class SelfTest
     }
 
     /// <summary>
-    /// M0-1. 실제 창을 띄우고 HwndHost 에 mpv 를 붙인 뒤, VO 가 그린 화면을 PNG 로 남긴다.
+    /// 실제 창을 띄우고 HwndHost 에 mpv 를 붙인 뒤, VO 가 그린 화면을 PNG 로 남긴다.
     /// </summary>
     public static async Task<int> RunWindowTestAsync(string[] args)
     {
@@ -132,7 +128,7 @@ public static class SelfTest
     }
 
     /// <summary>
-    /// Alt / F10 단독이 창 시스템 메뉴를 여는 누출(§6.2-6)에 대한 회귀 테스트.
+    /// Alt / F10 단독이 창 시스템 메뉴를 여는 누출에 대한 회귀 테스트.
     /// <para>
     /// 이 경로는 <c>e.Handled = true</c> 로 막히지 않는다 — 메뉴는 라우팅 이벤트가 아니라
     /// <c>DefWindowProc</c> 의 <c>WM_SYSCOMMAND(SC_KEYMENU)</c> 에서 열리기 때문.
@@ -200,9 +196,6 @@ public static class SelfTest
         Emit("════════════════════════════════════════════════════════════");
         Emit("");
 
-        // ── 키 이벤트가 창에 도달하는가 ──────────────────────────────────────
-        // 이것이 깨지면 다른 키가 "잘 막히는" 것처럼 보이지만 실제로는 차단이 아니라
-        // 이벤트 소실이며, ESC 까지 못 받는다.
         Emit("FR-504  재생 중에도 키 이벤트가 창에 도달해야 한다");
 
         await StartPlayingAsync();
@@ -215,7 +208,6 @@ public static class SelfTest
               $"{focused?.GetType().Name ?? "null"}");
         Emit("");
 
-        // ── ESC 는 언제나 살아 있어야 한다 ───────────────────────────────────
         Emit("FR-504 / D-3  ESC → 일시정지");
 
         await StartPlayingAsync();
@@ -228,7 +220,6 @@ public static class SelfTest
               $"재생 {window.TestIsPlaying}");
         Emit("");
 
-        // ── ESC 외에는 전부 막혀야 한다 ──────────────────────────────────────
         Emit("FR-501 / D-4  ESC 외 키는 재생에 영향이 없다");
 
         await StartPlayingAsync();
@@ -244,7 +235,7 @@ public static class SelfTest
               $"재생 {window.TestIsPlaying}");
         Emit("");
 
-        // ── §6.2-6 Alt 시스템 메뉴 (Win32 경로라 PostMessage 로 검증) ────────
+        // ── Alt 시스템 메뉴 (Win32 경로라 PostMessage 로 검증) ───────────────
         Emit("§6.2-6  Alt 단독 → 시스템 메뉴");
 
         async Task SendAltAsync()

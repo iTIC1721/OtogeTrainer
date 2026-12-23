@@ -1,7 +1,7 @@
 namespace OtogeTrainer.Core.Library;
 
 /// <summary>
-/// 라이브러리 안에서만 존재하는 정리용 디렉토리. 디스크의 파일 위치와 아무 관계가 없다. (D-10)
+/// 라이브러리 안에서만 존재하는 정리용 디렉토리. 디스크의 파일 위치와 아무 관계가 없다.
 /// <para>영상은 정확히 한 곳(디렉토리 하나 또는 최상위)에 속한다.</para>
 /// </summary>
 /// <param name="ParentId">null 이면 최상위.</param>
@@ -30,10 +30,7 @@ public static class DirectoryRules
         return normalized;
     }
 
-    /// <summary>
-    /// 같은 곳에 같은 이름(대소문자 무시)이 있으면 <c>이름 (2)</c>, <c>이름 (3)</c> … 을 붙인다.
-    /// 윈도우 탐색기의 "새 폴더 (2)" 와 같다.
-    /// </summary>
+    /// <summary>같은 곳에 같은 이름(대소문자 무시)이 있으면 <c>이름 (2)</c>, <c>이름 (3)</c> … 을 붙인다.</summary>
     public static string UniqueName(string name, IEnumerable<string> siblingNames)
     {
         var taken = new HashSet<string>(siblingNames, StringComparer.OrdinalIgnoreCase);

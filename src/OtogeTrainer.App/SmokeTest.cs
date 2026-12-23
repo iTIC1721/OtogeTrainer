@@ -24,8 +24,7 @@ namespace OtogeTrainer.App;
 /// </para>
 /// <para>
 /// 단위 테스트는 각 층을 따로 본다. 여기서는 층 사이의 배선 — "저장한 게 정말 다시 열 때
-/// 복원되는가", "영상을 클릭한 뒤에도 ESC 가 먹는가" — 를 본다. M0 에서 결함은 전부 이
-/// 틈에서 나왔다.
+/// 복원되는가", "영상을 클릭한 뒤에도 ESC 가 먹는가" — 를 본다.
 /// </para>
 /// </summary>
 internal sealed partial class SmokeTest(MainWindow window, ShellViewModel shell, AppPaths paths, string clip, bool realInput, string logPath)
@@ -154,9 +153,8 @@ internal sealed partial class SmokeTest(MainWindow window, ShellViewModel shell,
     {
         if (shell.IsPlayerScreen) await shell.BackToLibraryAsync();
 
-        // ── 10. 창 닫기 ─────────────────────────────────────────────────
         // 라이브러리 화면에서 닫으면 저장할 것이 없어 종료 저장이 동기로 끝난다. 그 경로에서
-        // Closing 도중 Close() 를 다시 불러 예외가 났었다(수동 사용 중 발견).
+        // Closing 도중 Close() 를 다시 부르면 예외가 난다.
         Emit("");
         Emit("10. 창 닫기");
         Application.Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;   // 닫혀도 검증은 계속

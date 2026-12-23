@@ -6,7 +6,7 @@
 ;   SourceDir         tools/publish.ps1 가 만든 배포 폴더
 ;   OutputDir         설치 파일을 둘 폴더
 ;
-; 기본은 사용자별 설치(%LOCALAPPDATA%\Programs) — 관리자 권한이 필요 없다(NFR-10).
+; 기본은 사용자별 설치(%LOCALAPPDATA%\Programs) — 관리자 권한이 필요 없다.
 ; 라이브러리 · 설정(%APPDATA%\OtogeTrainer)은 앱 폴더 밖에 있어서 업데이트 · 제거해도 그대로 남는다.
 
 #ifndef AppVersion

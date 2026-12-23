@@ -5,10 +5,9 @@ using OtogeTrainer.Playback.Mpv;
 namespace OtogeTrainer.Playback;
 
 /// <summary>
-/// libmpv 기반 <see cref="IMediaEngine"/>. (SPEC §4.2 · M0 에서 검증된 옵션 그대로)
+/// libmpv 기반 <see cref="IMediaEngine"/>.
 /// <para>
-/// libmpv 이벤트는 전용 스레드에서 오므로 여기서 UI 스레드로 넘긴다. 이 클래스 밖에서는
-/// 스레드를 신경 쓰지 않아도 된다.
+/// libmpv 이벤트는 전용 스레드에서 오므로 여기서 UI 스레드로 넘긴다.
 /// </para>
 /// </summary>
 public sealed class MpvMediaEngine : IMediaEngine
@@ -94,7 +93,7 @@ public sealed class MpvMediaEngine : IMediaEngine
         var loading = _loading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         // 먼저 일시정지해 둬야 파일이 열리자마자 몇 프레임 흘러가지 않는다. 마지막 위치로
-        // 복원하기 전에 소리가 새는 것도 막는다. (FR-103)
+        // 복원하기 전에 소리가 새는 것도 막는다.
         _mpv.Paused = true;
         _mpv.LoadFile(path);
 
@@ -191,7 +190,7 @@ public sealed class MpvMediaEngine : IMediaEngine
     }
 
     /// <summary>
-    /// 정확히 한 프레임 이동. 연달아 불러도 전부 반영된다. (FR-301)
+    /// 정확히 한 프레임 이동. 연달아 불러도 전부 반영된다.
     /// <para>
     /// <b>왜 큐가 필요한가.</b> mpv 는 시크가 진행 중일 때 들어온 프레임 스텝을 버린다.
     /// 역방향 스텝은 내부적으로 시크라서, 역방향을 연달아 보내면 대부분 유실된다.

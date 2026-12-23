@@ -4,10 +4,7 @@ using Xunit;
 
 namespace OtogeTrainer.Input.Tests;
 
-/// <summary>
-/// 입력 게이트 판정 로직 검증. (SPEC §6.3 / ROADMAP §3.4)
-/// 순수 함수이므로 (키 × 재생상태 × 텍스트포커스 × 설정) 조합을 전수로 돌린다.
-/// </summary>
+/// <summary>입력 게이트 판정 로직 검증.</summary>
 public class InputGateTests
 {
     private static readonly InputGate Gate = new();
@@ -24,7 +21,7 @@ public class InputGateTests
         => new(key, systemKey, modifiers, isPlayerScreen, isPlaying, isTextInputFocused, allowShortcutsWhilePlaying,
                isPlaybackActionKey);
 
-    /// <summary>UI-BLUEPRINT §9 의 단축키 전체.</summary>
+    /// <summary>일시정지 중 단축키 전체.</summary>
     public static TheoryData<Key> ShortcutKeys() =>
     [
         Key.Space, Key.Left, Key.Right, Key.Up, Key.Down,
@@ -36,7 +33,7 @@ public class InputGateTests
         Key.Enter, Key.Tab, Key.Back, Key.Home, Key.End, Key.PageUp, Key.PageDown,
     ];
 
-    // ── FR-501 / D-4: 재생 중에는 ESC 외 전부 차단, 예외 키 없음 ──────────────
+    // ── 재생 중에는 ESC 외 전부 차단, 예외 키 없음 ────────────────────────────
 
     [Theory]
     [MemberData(nameof(ShortcutKeys))]
@@ -44,12 +41,11 @@ public class InputGateTests
         => Assert.Equal(InputDecision.Swallow, Gate.Evaluate(Ctx(key, isPlaying: true)));
 
     [Theory]
-    // D-4 에서 "예외로 둘 수도 있었던" 키들. 예외 없음으로 확정했으므로 전부 차단된다.
     [InlineData(Key.F11)]   // 전체화면
     [InlineData(Key.F)]     // 전체화면
     [InlineData(Key.M)]     // 음소거
     [InlineData(Key.Add)]   // 볼륨 +
-    [InlineData(Key.T)]     // 항상 위
+    [InlineData(Key.T)]
     public void D4_예외로_거론됐던_키도_재생_중_차단된다(Key key)
         => Assert.Equal(InputDecision.Swallow, Gate.Evaluate(Ctx(key, isPlaying: true)));
 
@@ -58,7 +54,7 @@ public class InputGateTests
     public void 일시정지_중에는_단축키가_동작한다(Key key)
         => Assert.Equal(InputDecision.Dispatch, Gate.Evaluate(Ctx(key, isPlaying: false)));
 
-    // ── FR-504 / D-3: ESC ────────────────────────────────────────────────────
+    // ── ESC ──────────────────────────────────────────────────────────────────
 
     [Theory]
     [InlineData(true)]
@@ -75,7 +71,7 @@ public class InputGateTests
             InputDecision.Swallow,
             Gate.Evaluate(Ctx(Key.Escape, isPlaying: true, modifiers: modifiers)));
 
-    // ── SPEC §6.2-6: Alt / F10 은 Key.System 으로 들어온다 ────────────────────
+    // ── Alt / F10 은 Key.System 으로 들어온다 ─────────────────────────────────
 
     [Theory]
     [InlineData(Key.LeftAlt)]
@@ -99,7 +95,7 @@ public class InputGateTests
             InputDecision.Escape,
             Gate.Evaluate(Ctx(Key.System, isPlaying: true, systemKey: Key.Escape)));
 
-    // ── FR-509: 텍스트 입력이 최우선 ─────────────────────────────────────────
+    // ── 텍스트 입력이 최우선 ─────────────────────────────────────────────────
 
     [Theory]
     [InlineData(Key.Space, true)]
@@ -112,7 +108,7 @@ public class InputGateTests
             InputDecision.PassThrough,
             Gate.Evaluate(Ctx(key, isPlaying, isTextInputFocused: true)));
 
-    // ── FR-508: 설정으로 차단 해제 ───────────────────────────────────────────
+    // ── 설정으로 차단 해제 ───────────────────────────────────────────────────
 
     [Theory]
     [MemberData(nameof(ShortcutKeys))]
@@ -136,10 +132,7 @@ public class InputGateTests
     public static IEnumerable<object[]> AllKeys() =>
         Enum.GetValues<Key>().Distinct().Select(k => new object[] { k });
 
-    /// <summary>
-    /// Key enum 전체 × 상태 조합을 돌면서 SPEC §6.3 의 판정 순서가 지켜지는지 확인한다.
-    /// 새 키가 추가돼도 규칙이 깨지지 않음을 보장한다.
-    /// </summary>
+    /// <summary>Key enum 전체 × 상태 조합을 돌면서 판정 순서가 지켜지는지 확인한다.</summary>
     [Theory]
     [MemberData(nameof(AllKeys))]
     public void 모든_키에_대해_판정_순서가_지켜진다(Key key)
@@ -170,10 +163,7 @@ public class InputGateTests
         }
     }
 
-    /// <summary>
-    /// 재생 중 삼켜지지 않는 키는 ESC 와 재생 중 동작 키뿐이어야 한다. (D-4 · D-8)
-    /// 키 배치는 실제 기본 배치를 쓴다.
-    /// </summary>
+    /// <summary>재생 중 삼켜지지 않는 키는 ESC 와 재생 중 동작 키뿐이어야 한다.</summary>
     [Fact]
     public void 재생_중_통과하는_키는_ESC와_재생중_동작키_뿐이다()
     {

@@ -1,6 +1,6 @@
 namespace OtogeTrainer.Core.Library;
 
-/// <summary>라이브러리에 등록된 영상 한 편과 그 영상별 상태. (SPEC §8.2 videos)</summary>
+/// <summary>라이브러리에 등록된 영상 한 편과 그 영상별 상태.</summary>
 public sealed record VideoRecord
 {
     public required long Id { get; init; }
@@ -20,27 +20,27 @@ public sealed record VideoRecord
     public int PlayCount { get; init; }
     public long LastPositionMs { get; init; }
 
-    /// <summary>영상별 오프셋. null 이면 조정한 적 없음(= 0). 상속은 없다 (D-9).</summary>
+    /// <summary>영상별 오프셋. null 이면 조정한 적 없음(= 0).</summary>
     public int? AvOffsetMs { get; init; }
 
     public double? LastSpeed { get; init; }
 
-    /// <summary>속한 디렉토리. null 이면 최상위. 파일 위치와 무관하다. (D-10)</summary>
+    /// <summary>속한 디렉토리. null 이면 최상위. 파일 위치와 무관하다.</summary>
     public long? DirectoryId { get; init; }
 
     /// <summary>진행률 0~1. 길이를 모르면 0.</summary>
     public double Progress => DurationMs is > 0 ? Math.Clamp((double)LastPositionMs / DurationMs.Value, 0, 1) : 0;
 }
 
-/// <summary>북마크 한 칸. (FR-321)</summary>
+/// <summary>북마크 한 칸.</summary>
 public sealed record Bookmark(int Slot, long PositionMs, string? Label = null);
 
-/// <summary>목록 카드에 필요한 것. (FR-102 · FR-106 · FR-107)</summary>
+/// <summary>목록 카드에 필요한 것.</summary>
 public sealed record LibraryItem(VideoRecord Video, int BookmarkCount, IReadOnlyList<string> Tags);
 
-/// <summary>등록된 녹화 폴더. (FR-104)</summary>
+/// <summary>등록된 녹화 폴더.</summary>
 /// <param name="Path">정규화된 전체 경로. 끝에 구분자가 없다.</param>
-/// <param name="TargetDirectoryId">이 폴더에서 새로 찾은 영상을 넣을 디렉토리. null 이면 최상위. (D-10)</param>
+/// <param name="TargetDirectoryId">이 폴더에서 새로 찾은 영상을 넣을 디렉토리. null 이면 최상위.</param>
 public sealed record LibraryFolder(
     long Id, string Path, DateTimeOffset AddedAt, DateTimeOffset? LastScanAt, long? TargetDirectoryId = null);
 
@@ -65,7 +65,7 @@ public sealed record VideoQuery(
 
 /// <summary>
 /// 영상 라이브러리 저장소. 구현은 <c>OtogeTrainer.Data</c>.
-/// <para>북마크 · 오프셋 · 태그는 변경 즉시 커밋한다. 비정상 종료로 잃으면 안 된다. (NFR-08)</para>
+/// <para>북마크 · 오프셋 · 태그는 변경 즉시 커밋한다. 비정상 종료로 잃으면 안 된다.</para>
 /// </summary>
 public interface IVideoLibrary
 {
@@ -79,10 +79,10 @@ public interface IVideoLibrary
 
     Task<VideoRecord?> GetAsync(long videoId, CancellationToken ct = default);
 
-    /// <summary>한 번이라도 재생한 영상만, 최근 재생 순. (FR-102)</summary>
+    /// <summary>한 번이라도 재생한 영상만, 최근 재생 순.</summary>
     Task<IReadOnlyList<LibraryItem>> GetRecentAsync(int limit, CancellationToken ct = default);
 
-    /// <summary>검색 · 태그 필터 · 정렬. 재생하지 않은 영상도 포함한다. (FR-106)</summary>
+    /// <summary>검색 · 태그 필터 · 정렬. 재생하지 않은 영상도 포함한다.</summary>
     Task<IReadOnlyList<LibraryItem>> QueryAsync(VideoQuery query, CancellationToken ct = default);
 
     /// <summary>조건에 맞는 영상 수. <see cref="VideoQuery.Limit"/> 와 <see cref="VideoQuery.Offset"/> 은 무시한다.</summary>
@@ -115,7 +115,7 @@ public interface IVideoLibrary
     /// </summary>
     Task RemoveAsync(long videoId, CancellationToken ct = default);
 
-    // ── 목록에서 제거 · 제외 목록 (FR-108) ──────────────────────────────────
+    // ── 목록에서 제거 · 제외 목록 ───────────────────────────────────────────
 
     /// <summary>
     /// 영상을 목록에서 제거한다. 파일은 건드리지 않는다. 북마크 · 오프셋 · 태그 기록도 함께 지워진다.
@@ -139,7 +139,7 @@ public interface IVideoLibrary
     /// <returns>풀린 수.</returns>
     Task<int> ClearExclusionsAsync(CancellationToken ct = default);
 
-    // ── 녹화 폴더 (FR-104) ──────────────────────────────────────────────────
+    // ── 녹화 폴더 ───────────────────────────────────────────────────────────
 
     Task<IReadOnlyList<LibraryFolder>> GetFoldersAsync(CancellationToken ct = default);
 
@@ -158,7 +158,7 @@ public interface IVideoLibrary
     /// <summary>이 녹화 폴더에서 새로 찾은 영상을 넣을 디렉토리. null 이면 최상위.</summary>
     Task SetFolderTargetDirectoryAsync(long folderId, long? directoryId, CancellationToken ct = default);
 
-    // ── 디렉토리 (D-10) ─────────────────────────────────────────────────────
+    // ── 디렉토리 ────────────────────────────────────────────────────────────
     // 규칙 위반(이름 중복 · 자기 안으로 이동 · 없는 디렉토리)은 LibraryRuleException.
 
     Task<IReadOnlyList<DirectoryEntry>> GetDirectoriesAsync(CancellationToken ct = default);
@@ -178,7 +178,7 @@ public interface IVideoLibrary
     /// <summary>영상들을 디렉토리로 옮긴다. null 이면 최상위.</summary>
     Task MoveVideosAsync(IReadOnlyCollection<long> videoIds, long? directoryId, CancellationToken ct = default);
 
-    // ── 태그 (FR-107) ───────────────────────────────────────────────────────
+    // ── 태그 ────────────────────────────────────────────────────────────────
 
     /// <summary>영상이 하나 이상 붙은 태그만, 이름 순.</summary>
     Task<IReadOnlyList<TagCount>> GetTagsAsync(CancellationToken ct = default);

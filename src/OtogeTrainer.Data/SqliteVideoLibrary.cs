@@ -9,7 +9,7 @@ namespace OtogeTrainer.Data;
 /// <see cref="IVideoLibrary"/> 의 SQLite 구현.
 /// <para>
 /// 작업마다 연결을 열고 닫는다(풀링됨). 연결을 오래 쥐고 있지 않으므로 스레드를 가리지 않는다.
-/// 모든 쓰기는 호출이 끝나는 시점에 커밋되어 있다(NFR-08).
+/// 모든 쓰기는 호출이 끝나는 시점에 커밋되어 있다.
 /// </para>
 /// </summary>
 public sealed class SqliteVideoLibrary(LibraryDatabase db, TimeProvider? clock = null) : IVideoLibrary
@@ -26,7 +26,7 @@ public sealed class SqliteVideoLibrary(LibraryDatabase db, TimeProvider? clock =
         await using var conn = await db.OpenAsync(ct);
         await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
 
-        // 직접 연 파일은 제외를 푼다 — 사용자가 다시 보겠다는 뜻 (FR-108)
+        // 직접 연 파일은 제외를 푼다 — 사용자가 다시 보겠다는 뜻
         await RunAsync(conn, tx, "DELETE FROM excluded_files WHERE fingerprint = $fp;", ct, ("$fp", fingerprint));
 
         var existing = await QuerySingleAsync(conn, tx, "WHERE fingerprint = $fp", ct, ("$fp", fingerprint));
@@ -51,7 +51,7 @@ public sealed class SqliteVideoLibrary(LibraryDatabase db, TimeProvider? clock =
         }
         else if (!string.Equals(existing.Path, path, StringComparison.OrdinalIgnoreCase))
         {
-            // 파일이 옮겨졌다. 북마크 · 오프셋은 그대로 두고 경로만 따라간다. (FR-105 의 기반)
+            // 파일이 옮겨졌다. 북마크 · 오프셋은 그대로 두고 경로만 따라간다.
             // 제목이 옛 파일명 그대로라면 새 파일명으로 바꾼다. 사용자가 고친 제목은 보존한다.
             var retitle = existing.Title == DefaultTitle(existing.Path);
 
@@ -208,7 +208,7 @@ public sealed class SqliteVideoLibrary(LibraryDatabase db, TimeProvider? clock =
     {
         BookmarkSlots.EnsureValid(slot);
 
-        // 같은 슬롯에 다시 저장하면 위치만 바꾼다. 라벨(FR-324)은 지우지 않는다.
+        // 같은 슬롯에 다시 저장하면 위치만 바꾼다. 라벨은 지우지 않는다.
         return ExecuteAsync(
             "INSERT INTO bookmarks (video_id, slot, position_ms, created_at) VALUES ($id, $slot, $pos, $now) " +
             "ON CONFLICT (video_id, slot) DO UPDATE SET position_ms = excluded.position_ms;", ct,
@@ -226,7 +226,7 @@ public sealed class SqliteVideoLibrary(LibraryDatabase db, TimeProvider? clock =
     public Task RemoveAsync(long videoId, CancellationToken ct = default)
         => ExecuteAsync("DELETE FROM videos WHERE id = $id;", ct, ("$id", videoId));
 
-    // ── 목록에서 제거 · 제외 목록 (FR-108) ───────────────────────────────────
+    // ── 목록에서 제거 · 제외 목록 ────────────────────────────────────────────
 
     public async Task<int> RemoveVideosAsync(IReadOnlyCollection<long> videoIds, CancellationToken ct = default)
     {
@@ -369,7 +369,7 @@ public sealed class SqliteVideoLibrary(LibraryDatabase db, TimeProvider? clock =
             "UPDATE folders SET target_directory_id = (SELECT id FROM directories WHERE id = $dir) WHERE id = $id;", ct,
             ("$dir", (object?)directoryId ?? DBNull.Value), ("$id", folderId));
 
-    // ── 디렉토리 (D-10) ──────────────────────────────────────────────────────
+    // ── 디렉토리 ─────────────────────────────────────────────────────────────
 
     public async Task<IReadOnlyList<DirectoryEntry>> GetDirectoriesAsync(CancellationToken ct = default)
     {

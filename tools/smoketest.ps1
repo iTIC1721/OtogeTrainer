@@ -120,7 +120,7 @@ if ($RealInput) {
     }
 }
 else {
-    # 묶음마다 데스크톱을 따로 준다. 같은 데스크톱이면 서로 창 활성화를 뺏어 재생이 일시정지된다(FR-507)
+    # 묶음마다 데스크톱을 따로 준다. 같은 데스크톱이면 서로 창 활성화를 뺏어 재생이 일시정지된다
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     $runs = @()
     try {

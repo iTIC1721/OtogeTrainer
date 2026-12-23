@@ -10,7 +10,7 @@ public sealed record VerifyReport(string Title, string Body, int Failures)
 }
 
 /// <summary>
-/// M0-2 ~ M0-5 자동 검사.
+/// 재생 엔진 자동 검사.
 /// <para>
 /// GUI 버튼과 <c>--selftest</c> 헤드리스 모드가 같은 코드를 쓴다. 눈으로 보는 확인은
 /// 누적 오차를 못 잡기 때문에, 판정이 필요한 항목은 전부 여기로 모은다.
@@ -43,7 +43,7 @@ public static class PlaybackVerifier
 
     private static Task SettleAsync() => Task.Delay(250);
 
-    // ── M0-2 프레임 스텝 ─────────────────────────────────────────────────────
+    // ── 프레임 스텝 ──────────────────────────────────────────────────────────
 
     public static async Task<VerifyReport> VerifyFrameStepAsync(MpvClient mpv, int steps = 10)
     {
@@ -98,7 +98,7 @@ public static class PlaybackVerifier
         return new VerifyReport("M0-2 프레임 스텝 정확도 ±1", log.ToString(), failures);
     }
 
-    // ── M0-5 정확 시크 ───────────────────────────────────────────────────────
+    // ── 정확 시크 ────────────────────────────────────────────────────────────
 
     public static async Task<VerifyReport> VerifySeekAsync(MpvClient mpv, IList<double> latencies)
     {
@@ -140,7 +140,7 @@ public static class PlaybackVerifier
         return new VerifyReport("M0-5 정확 시크 오차 1프레임 이내", log.ToString(), failures);
     }
 
-    // ── M0-3 배속 + 피치 보정 ────────────────────────────────────────────────
+    // ── 배속 + 피치 보정 ─────────────────────────────────────────────────────
 
     public static async Task<VerifyReport> VerifySpeedAsync(MpvClient mpv)
     {
@@ -177,14 +177,14 @@ public static class PlaybackVerifier
         return new VerifyReport("M0-3 배속 및 피치 보정", log.ToString(), failures);
     }
 
-    // ── M0-4 A/V 오프셋 ──────────────────────────────────────────────────────
+    // ── A/V 오프셋 ───────────────────────────────────────────────────────────
 
     public static async Task<VerifyReport> VerifyAudioDelayAsync(MpvClient mpv)
     {
         var log = new StringBuilder();
         var failures = 0;
 
-        // FR-401 범위 경계와 5ms 단위 (FR-402: 양수 = 소리를 늦춤)
+        // 오프셋 범위 경계와 5ms 단위 (양수 = 소리를 늦춤)
         double[] offsetsMs = [-1000, -333, -33, 0, 5, 33, 500, 1000];
         foreach (var ms in offsetsMs)
         {
@@ -204,7 +204,7 @@ public static class PlaybackVerifier
         return new VerifyReport("M0-4 A/V 오프셋 실시간 설정", log.ToString(), failures);
     }
 
-    // ── M0-8 VFR 판별 ────────────────────────────────────────────────────────
+    // ── VFR 판별 ─────────────────────────────────────────────────────────────
 
     public static VerifyReport InspectFrameRate(MpvClient mpv)
     {

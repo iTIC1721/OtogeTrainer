@@ -4,7 +4,7 @@ using Xunit;
 
 namespace OtogeTrainer.Data.Tests;
 
-/// <summary>디렉토리 — 파일 위치와 무관한 앱 안의 정리 단위. (D-10)</summary>
+/// <summary>디렉토리 — 파일 위치와 무관한 앱 안의 정리 단위.</summary>
 public sealed class DirectoryTests : IAsyncLifetime
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "otoge-dir-" + Guid.NewGuid().ToString("N"));

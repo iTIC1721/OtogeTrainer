@@ -20,10 +20,7 @@ public enum MpvEventId
     QueueOverflow = 24,
 }
 
-/// <summary>
-/// libmpv 최소 래퍼. M0 검증에 필요한 만큼만 노출한다.
-/// <para>M1에서 <c>IMediaEngine</c> 구현으로 정리할 예정이므로 여기서는 추상화를 얹지 않는다.</para>
-/// </summary>
+/// <summary>libmpv client API 의 얇은 래퍼.</summary>
 public sealed class MpvClient : IDisposable
 {
     private const string Lib = "libmpv-2.dll";
@@ -76,7 +73,7 @@ public sealed class MpvClient : IDisposable
     private Thread? _eventThread;
     private volatile bool _running;
 
-    /// <summary>시크를 낸 시점. PlaybackRestart 까지의 왕복을 재기 위한 것. (M0-5)</summary>
+    /// <summary>시크를 낸 시점. PlaybackRestart 까지의 왕복을 재기 위한 것.</summary>
     private long _seekIssuedTicks;
 
     public event Action<MpvEventId>? EventReceived;
@@ -86,13 +83,13 @@ public sealed class MpvClient : IDisposable
     /// </summary>
     public event Action<int>? EndFile;
 
-    /// <summary>시크 → PlaybackRestart 왕복 시간. (M0-5)</summary>
+    /// <summary>시크 → PlaybackRestart 왕복 시간.</summary>
     public event Action<double>? SeekCompleted;
 
     public bool IsAlive => _ctx != IntPtr.Zero;
 
     /// <summary>
-    /// mpv를 만들고 초기화한다. <paramref name="hwnd"/> 는 임베딩 대상 자식 창. (M0-1)
+    /// mpv를 만들고 초기화한다. <paramref name="hwnd"/> 는 임베딩 대상 자식 창.
     /// <para>
     /// <see cref="IntPtr.Zero"/> 를 넘기면 창 없이(헤드리스) 초기화한다. 자동 검사를
     /// GUI 없이 돌리기 위한 경로이며, 디코딩은 그대로 일어나므로 프레임 번호와
@@ -107,7 +104,6 @@ public sealed class MpvClient : IDisposable
 
         var headless = hwnd == IntPtr.Zero;
 
-        // SPEC §4.3 — 초기화 옵션
         if (headless)
         {
             SetOption("vo", "null");
@@ -122,7 +118,7 @@ public sealed class MpvClient : IDisposable
         }
 
         SetOption("input-default-bindings", "no");
-        SetOption("input-vo-keyboard", "no");   // ★ M0-7: mpv가 키를 직접 먹지 않게
+        SetOption("input-vo-keyboard", "no");   // mpv가 키를 직접 먹지 않게
         SetOption("input-cursor", "no");        // 마우스도 앱이 처리한다 (VideoSurfaceHost)
         SetOption("cursor-autohide", "no");
         SetOption("screenshot-format", "jpg");
@@ -180,13 +176,13 @@ public sealed class MpvClient : IDisposable
 
     public void LoadFile(string path) => Command("loadfile", path, "replace");
 
-    /// <summary>정확히 한 프레임 앞으로. 자동으로 일시정지된다. (FR-301)</summary>
+    /// <summary>정확히 한 프레임 앞으로. 자동으로 일시정지된다.</summary>
     public void FrameStep() => Command("frame-step");
 
-    /// <summary>정확히 한 프레임 뒤로. mpv 고유 기능이며 엔진 선택의 근거. (M0-2)</summary>
+    /// <summary>정확히 한 프레임 뒤로.</summary>
     public void FrameBackStep() => Command("frame-back-step");
 
-    /// <summary>프레임 정확 시크. (FR-306)</summary>
+    /// <summary>프레임 정확 시크.</summary>
     public void SeekRelativeExact(double seconds)
     {
         _seekIssuedTicks = Stopwatch.GetTimestamp();
@@ -227,21 +223,21 @@ public sealed class MpvClient : IDisposable
         set => SetProperty("pause", value ? "yes" : "no");
     }
 
-    /// <summary>재생 배속. 0.10 ~ 4.00 (FR-203)</summary>
+    /// <summary>재생 배속. 0.10 ~ 4.00</summary>
     public double Speed
     {
         get => GetDouble("speed") ?? 1.0;
         set { var v = value; SetPropertyDouble("speed", ref v); }
     }
 
-    /// <summary>오디오 지연(초). 양수 = 소리를 늦춤. 요구사항의 "오프셋". (FR-401/402)</summary>
+    /// <summary>오디오 지연(초). 양수 = 소리를 늦춤.</summary>
     public double AudioDelay
     {
         get => GetDouble("audio-delay") ?? 0.0;
         set { var v = value; SetPropertyDouble("audio-delay", ref v); }
     }
 
-    /// <summary>볼륨 0~100 (mpv 는 volume-max 까지 증폭도 되지만 쓰지 않는다). (FR-206)</summary>
+    /// <summary>볼륨 0~100 (mpv 는 volume-max 까지 증폭도 되지만 쓰지 않는다).</summary>
     public double Volume
     {
         get => GetDouble("volume") ?? 100.0;

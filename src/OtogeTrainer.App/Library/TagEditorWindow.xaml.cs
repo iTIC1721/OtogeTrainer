@@ -4,7 +4,7 @@ using OtogeTrainer.Core.Library;
 
 namespace OtogeTrainer.App.Library;
 
-/// <summary>영상 한 편의 태그를 쉼표 구분 텍스트로 고친다. (FR-107)</summary>
+/// <summary>영상 한 편의 태그를 쉼표 구분 텍스트로 고친다.</summary>
 public partial class TagEditorWindow : Window
 {
     public TagEditorWindow(string videoTitle, IReadOnlyList<string> current, IReadOnlyList<string> existing)

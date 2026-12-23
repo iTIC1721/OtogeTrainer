@@ -26,7 +26,7 @@
                       CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
         </ContextMenu>
 
-        <!-- 배경도 테두리도 없는 버튼. 카드 모양은 내용이 정한다 -->
+        <!-- 배경도 테두리도 없는 버튼 -->
         <Style x:Key="BareButton" TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource Fg0}" />
             <Setter Property="Cursor" Value="Hand" />
@@ -63,7 +63,6 @@
                                     <TextBlock Text="{Binding DurationText}" Style="{StaticResource Number}" FontSize="12" FontWeight="SemiBold" />
                                 </Border>
 
-                                <!-- 진행률 -->
                                 <Grid x:Name="ProgressTrack" Height="4" VerticalAlignment="Bottom">
                                     <Border HorizontalAlignment="Left" Background="{StaticResource Fg0}">
                                         <Border.Width>
@@ -79,7 +78,7 @@
 
                         <Border x:Name="Outline" Margin="-3" CornerRadius="15" BorderThickness="2" BorderBrush="Transparent" IsHitTestVisible="False" />
 
-                        <!-- 여러 개 고르기 (D-11). 카드에 마우스를 올리거나 하나라도 고르면 보인다 -->
+                        <!-- 여러 개 고르기. 카드에 마우스를 올리거나 하나라도 고르면 보인다 -->
                         <Button x:Name="SelectBox" Style="{StaticResource BareButton}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4"
                                 Width="32" Height="32" IsTabStop="False" Visibility="Hidden"
                                 Click="OnSelectBoxClick" ToolTip="고르기 (Ctrl+클릭 · Shift+클릭은 여기까지)">
@@ -135,7 +134,7 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- ── 영상 한 줄 (목록 보기, D-13). 칸 너비는 아래 목록 제목 줄(ListColumns)과 같아야 한다 ── -->
+        <!-- ── 영상 한 줄 (목록 보기). 칸 너비는 아래 목록 제목 줄(ListColumns)과 같아야 한다 ── -->
         <DataTemplate x:Key="VideoRow" DataType="{x:Type lib:VideoCardItem}">
             <Button x:Name="CardButton" Style="{StaticResource BareButton}" Margin="-8,0"
                     Click="OnVideoCardClick"
@@ -223,7 +222,7 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- ── 디렉토리 (D-10). 누르면 들어가고, 영상 · 디렉토리 카드를 끌어다 놓으면 옮긴다 ── -->
+        <!-- ── 디렉토리. 누르면 들어가고, 영상 · 디렉토리 카드를 끌어다 놓으면 옮긴다 ── -->
         <DataTemplate DataType="{x:Type lib:DirectoryCardItem}">
             <Button x:Name="DirectoryButton" Height="56" Margin="-2" Padding="16,0" HorizontalContentAlignment="Stretch"
                     c:Ui.Radius="12" BorderThickness="2"
@@ -276,7 +275,7 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- 보기 방식마다 다른 배치 (D-13) -->
+        <!-- 보기 방식마다 다른 배치 -->
         <Style x:Key="DirectoryListStyle" TargetType="ItemsControl">
             <Setter Property="ItemsPanel">
                 <Setter.Value><ItemsPanelTemplate><c:AdaptiveGrid /></ItemsPanelTemplate></Setter.Value>
@@ -484,7 +483,7 @@
             <Border x:Name="HeaderBackground" Background="{StaticResource Bg0}" IsHitTestVisible="False" Margin="0,0,12,0" />
             <StackPanel Margin="40,4,40,8">
                 <DockPanel>
-                    <!-- 정렬 (FR-106) · 보기 방식 (D-13) -->
+                    <!-- 정렬 · 보기 방식 -->
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,-8,0">
                         <Button x:Name="SortButton" Style="{StaticResource GhostButton}" Padding="8,0" MinHeight="32" FontSize="13"
                                 Click="OnSortButtonClick" ToolTip="정렬 순서">
@@ -517,7 +516,7 @@
                         </ItemsControl>
                     </StackPanel>
 
-                    <!-- 경로 (D-10). 조각을 누르면 그 위치로, 카드를 끌어다 놓으면 그 위치로 이동 -->
+                    <!-- 경로. 조각을 누르면 그 위치로, 카드를 끌어다 놓으면 그 위치로 이동 -->
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Top" Margin="-8,0,14,0">
                         <Button Style="{StaticResource GhostButton}" Padding="0" Width="32" MinHeight="32" Command="{Binding GoUpCommand}"
                                 ToolTip="위로 (Backspace)"
@@ -554,7 +553,7 @@
                         </ItemsControl>
                     </StackPanel>
 
-                    <!-- 태그 (FR-107). 많으면 두 줄까지만 보이고 그 안에서 스크롤된다 -->
+                    <!-- 태그 -->
                     <ScrollViewer Style="{StaticResource OverlayScroll}" MaxHeight="76">
                         <ItemsControl ItemsSource="{Binding Tags}" Focusable="False">
                             <ItemsControl.ItemsPanel>
@@ -639,7 +638,7 @@
             </Grid>
         </DockPanel>
 
-        <!-- ── 고른 영상이 있을 때만 (D-11) ─────────────────────────────────── -->
+        <!-- ── 고른 영상이 있을 때만 ────────────────────────────────────────── -->
         <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,24" Padding="20,8,8,8" CornerRadius="26"
                 Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line}" BorderThickness="1"
                 Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">

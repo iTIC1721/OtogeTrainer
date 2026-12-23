@@ -4,7 +4,7 @@ using Xunit;
 
 namespace OtogeTrainer.Data.Tests;
 
-/// <summary>목록에서 제거 · 제외 목록. (FR-108)</summary>
+/// <summary>목록에서 제거 · 제외 목록.</summary>
 public sealed class RemoveVideoTests : IAsyncLifetime
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "otoge-rm-" + Guid.NewGuid().ToString("N"));

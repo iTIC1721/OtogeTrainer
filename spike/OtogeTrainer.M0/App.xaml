@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Application.Resources>
 
-        <!-- UI-BLUEPRINT §11 팔레트 -->
+        <!-- 팔레트 -->
         <SolidColorBrush x:Key="Bg0"      Color="#0E0F12" />
         <SolidColorBrush x:Key="Bg1"      Color="#16181D" />
         <SolidColorBrush x:Key="Bg2"      Color="#1E2127" />

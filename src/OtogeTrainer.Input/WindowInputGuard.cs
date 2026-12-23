@@ -9,7 +9,7 @@ using System.Windows.Media;
 namespace OtogeTrainer.Input;
 
 /// <summary>
-/// 창 하나에 입력 게이트를 붙인다. 키를 만지는 곳은 여기 한 군데뿐이어야 한다. (SPEC R7)
+/// 창 하나에 입력 게이트를 붙인다. 키를 만지는 곳은 여기 한 군데뿐이어야 한다.
 /// <para>
 /// <see cref="InputGate"/> 는 "무엇을 할지"만 정하는 순수 함수다. 실제로 새는 경로를 막는
 /// 일(<see cref="RoutedEventArgs.Handled"/>, 포커스 억제, 시스템 메뉴 차단)은 전부 여기서 한다.
@@ -66,13 +66,13 @@ public sealed class WindowInputGuard
     /// </summary>
     public Func<KeyEventContext, bool>? ShortcutHandler { get; set; }
 
-    /// <summary>재생 중 ESC. (FR-504 / D-3 — 일시정지 전용이므로 재생 중에만 의미가 있다)</summary>
+    /// <summary>재생 중 ESC. (일시정지 전용이므로 재생 중에만 의미가 있다)</summary>
     public event Action? EscapePressed;
 
-    /// <summary>재생 중이 아닐 때의 ESC. 플레이어에서는 아무 일도 하지 않아야 한다 (D-3) — 라이브러리의 선택 해제용.</summary>
+    /// <summary>재생 중이 아닐 때의 ESC. 플레이어에서는 아무 일도 하지 않아야 한다 — 라이브러리의 선택 해제용.</summary>
     public event Action? IdleEscapePressed;
 
-    /// <summary>재생 중 동작 키 배치. 설정에서 바뀌면 같은 객체가 갱신되므로 다시 넣을 필요 없다. (D-8)</summary>
+    /// <summary>재생 중 동작 키 배치.</summary>
     public PlaybackKeyMap? KeyMap { get; set; }
 
     /// <summary>재생 중 동작 키가 눌렸다. 인자: 동작, 자동 반복 여부.</summary>
@@ -126,7 +126,7 @@ public sealed class WindowInputGuard
                 break;
 
             case InputDecision.Escape:
-                e.Handled = true;                            // 일시정지 중이어도 소비한다 (D-3)
+                e.Handled = true;                            // 일시정지 중이어도 소비한다
                 if (isDown && ctx.IsPlaying) EscapePressed?.Invoke();
                 else if (isDown) IdleEscapePressed?.Invoke();
                 break;
@@ -136,10 +136,10 @@ public sealed class WindowInputGuard
                 break;
 
             case InputDecision.PlaybackAction:
-                e.Handled = true;                            // 누름·뗌 둘 다 소비
+                e.Handled = true;
                 if (isDown && action is { } a)
                 {
-                    // Alt · F10 을 지정했다면, 뗄 때 시스템 메뉴가 열리지 않게 한다. (§6.2-6)
+                    // Alt · F10 을 지정했다면, 뗄 때 시스템 메뉴가 열리지 않게 한다.
                     if (effectiveKey is Key.LeftAlt or Key.RightAlt or Key.F10) _suppressNextKeyMenu = true;
                     PlaybackActionHandler?.Invoke(a, e.IsRepeat);
                 }
@@ -167,7 +167,7 @@ public sealed class WindowInputGuard
     /// </para>
     /// <para>
     /// <c>lParam</c> 이 0 이면 Alt/F10 단독이다. <c>Alt+Space</c> 처럼 문자가 붙은 조합은
-    /// 윈도우 기본 동작이므로 건드리지 않는다. (FR-502)
+    /// 윈도우 기본 동작이므로 건드리지 않는다.
     /// </para>
     /// </summary>
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -176,12 +176,12 @@ public sealed class WindowInputGuard
             return IntPtr.Zero;
 
         var altAlone = lParam == IntPtr.Zero;
-        if (!altAlone) return IntPtr.Zero;      // Alt+Space 등은 통과
+        if (!altAlone) return IntPtr.Zero;
 
         if (Blocking || _suppressNextKeyMenu)
         {
             _suppressNextKeyMenu = false;
-            handled = true;                     // DefWindowProc 로 넘기지 않는다
+            handled = true;
             return IntPtr.Zero;
         }
 
@@ -193,7 +193,7 @@ public sealed class WindowInputGuard
 
     /// <summary>
     /// 포커스 이동 억제는 <b>재생 중에만</b> 건다. 일시정지 상태에서 Tab 을 막으면
-    /// NFR-11(모든 기능에 키보드 경로)이 깨진다.
+    /// 키보드만으로는 쓸 수 없게 된다.
     /// </summary>
     public void ApplyFocusSuppression(DependencyObject root)
     {
@@ -204,16 +204,15 @@ public sealed class WindowInputGuard
         KeyboardNavigation.SetDirectionalNavigation(root,
             suppress ? KeyboardNavigationMode.None : KeyboardNavigationMode.Continue);
 
-        // 가드 토글 자체는 언제나 조작 가능해야 하므로 CheckBox 는 제외한다.
+        // 스파이크의 가드 토글(CheckBox)은 언제나 조작 가능해야 하므로 제외한다.
         foreach (var control in EnumerateControls(root))
             control.Focusable = !suppress || control is CheckBox;
 
-        // §6.2-2 의 실제 완화책: 포커스를 컨트롤에서 떼어 낸다.
+        // 포커스를 컨트롤에서 떼어 낸다.
         //
         // ★ Keyboard.ClearFocus() 를 쓰면 안 된다. 포커스가 null 이 되면 키 이벤트가
         //   라우팅될 대상이 없어져 Window.PreviewKeyDown 자체가 발생하지 않는다.
-        //   그러면 ESC 까지 못 받아 일시정지가 불가능해진다(FR-504 위반). 다른 키가
-        //   "잘 막히는" 것처럼 보이는 것도 차단이 아니라 이벤트 소실일 뿐이다.
+        //   그러면 ESC 까지 못 받아 일시정지가 불가능해진다.
         //
         //   창 자신에게 포커스를 주면 컨트롤에서는 떼어 내면서 키 이벤트는 계속 받는다.
         if (suppress || Keyboard.FocusedElement is null)

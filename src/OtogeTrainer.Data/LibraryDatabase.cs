@@ -65,7 +65,6 @@ public sealed class LibraryDatabase
 
         if (current > LatestVersion)
         {
-            // 새 버전 앱으로 연 DB 를 옛 버전이 건드리면 데이터가 깨질 수 있다.
             throw new InvalidOperationException(
                 $"라이브러리 DB 가 이 앱보다 새 버전(v{current})으로 만들어졌습니다. " +
                 $"이 앱은 v{LatestVersion} 까지만 지원합니다. 앱을 업데이트하세요. ({Path})");
