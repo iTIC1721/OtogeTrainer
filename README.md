@@ -106,7 +106,7 @@ PC 리듬게임(音ゲー, otoge) 플레이어를 위한 **플레이 영상 복�
 
 ## 소스에서 빌드
 
-필요한 것: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+필요한 것: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 1. libmpv를 받습니다. 120MB라 저장소에 넣지 않았고, 스크립트가 고정된 빌드를 받아 해시를 확인한 뒤 `native/libmpv-2.dll`에 둡니다.
 
@@ -133,7 +133,7 @@ dotnet test OtogeTrainer.sln
 bash tools/make-test-clips.sh
 
 # 종단 검증 — 실제 창 · 재생 엔진 · 임시 DB로 사용자 시나리오 전체를 실행 (사용자 라이브러리는 건드리지 않음)
-src/OtogeTrainer.App/bin/Debug/net8.0-windows/OtogeTrainer.exe --smoketest
+src/OtogeTrainer.App/bin/Debug/net10.0-windows/OtogeTrainer.exe --smoketest
 ```
 
 `spike/OtogeTrainer.M0`는 재생 엔진 · 입력 차단 방식을 검증한 초기 스파이크입니다. `--selftest` · `--inputtest` · `--windowtest`로 회귀 확인에 씁니다.
@@ -170,7 +170,7 @@ powershell -ExecutionPolicy Bypass -File tools/build-installer.ps1 -Version 0.1.
 
 ## 기술 스택
 
-- .NET 8 · WPF
+- .NET 10 · WPF
 - [libmpv](https://mpv.io/) — 재생 엔진
 - [Microsoft.Data.Sqlite](https://www.nuget.org/packages/Microsoft.Data.Sqlite) — 라이브러리 DB
 - [CommunityToolkit.Mvvm](https://www.nuget.org/packages/CommunityToolkit.Mvvm)

@@ -5,10 +5,10 @@ OtogeTrainer 배포본에는 아래 구성요소가 함께 들어 있습니다. 
 | 구성요소 | 버전 | 라이선스 | 포함 파일 |
 |---|---|---|---|
 | libmpv (mpv + FFmpeg 외) | mpv 커밋 `69e63f425a` · shinchiro 빌드 `20260903` | GPL (아래 참고) | `libmpv-2.dll` |
-| .NET 런타임 · WPF | 8.0 | MIT | `OtogeTrainer.exe`에 묶임, `*_cor3.dll` |
-| Microsoft.Data.Sqlite | 8.0.8 | MIT | `OtogeTrainer.exe`에 묶임 |
-| CommunityToolkit.Mvvm | 8.2.2 | MIT | `OtogeTrainer.exe`에 묶임 |
-| SQLitePCLRaw | 2.1.6 | Apache-2.0 | `OtogeTrainer.exe`에 묶임 |
+| .NET 런타임 · WPF | 10.0 | MIT | `OtogeTrainer.exe`에 묶임, `*_cor3.dll` |
+| Microsoft.Data.Sqlite | 10.0.16 | MIT | `OtogeTrainer.exe`에 묶임 |
+| CommunityToolkit.Mvvm | 8.4.2 | MIT | `OtogeTrainer.exe`에 묶임 |
+| SQLitePCLRaw | 2.1.14 | Apache-2.0 | `OtogeTrainer.exe`에 묶임 |
 | SQLite | SQLitePCLRaw 번들 | Public Domain | `e_sqlite3.dll` |
 
 ## libmpv

@@ -71,6 +71,9 @@ public sealed class LibraryDatabase
                 $"이 앱은 v{LatestVersion} 까지만 지원합니다. 앱을 업데이트하세요. ({Path})");
         }
 
+        // 새 DB(v0)는 백업할 내용이 없다
+        if (current > 0 && current < LatestVersion) Backup(conn, current);
+
         foreach (var migration in Migrations.All.Where(m => m.Version > current))
         {
             await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
@@ -91,6 +94,31 @@ public sealed class LibraryDatabase
 
             await tx.CommitAsync(ct);
         }
+    }
+
+    /// <summary>스키마를 올리기 직전 사본의 경로. 버전마다 하나씩 남는다.</summary>
+    public string BackupPathFor(int version) => $"{Path}.v{version}.bak";
+
+    /// <summary>
+    /// 스키마를 올리기 전에 사본을 남긴다. 실패하면 예외가 나가 업그레이드하지 않는다 — 되돌릴 길 없이 진행하지 않는다.
+    /// <para>
+    /// 파일 복사가 아니라 SQLite 백업을 쓴다. WAL 모드에서는 최근 변경이 <c>-wal</c> 파일에만 있을 수 있다.
+    /// 임시 파일에 다 쓴 뒤 바꿔치기하므로, 도중에 죽어도 온전하지 않은 사본이 남지 않는다.
+    /// </para>
+    /// </summary>
+    private void Backup(SqliteConnection source, int version)
+    {
+        var target = BackupPathFor(version);
+        var temp = target + ".tmp";
+        File.Delete(temp);
+
+        var options = new SqliteConnectionStringBuilder { DataSource = temp, Pooling = false };
+        using (var copy = new SqliteConnection(options.ToString()))
+        {
+            copy.Open();
+            source.BackupDatabase(copy);
+        }
+        File.Move(temp, target, overwrite: true);
     }
 
     public async Task<int> GetVersionAsync(CancellationToken ct = default)

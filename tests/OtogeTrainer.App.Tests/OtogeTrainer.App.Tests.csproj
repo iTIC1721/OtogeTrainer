@@ -2,7 +2,7 @@
 
   <!-- 화면 로직(ViewModel) 테스트. 가짜 재생 엔진 + 임시 DB 로 돌며, 창은 띄우지 않는다. -->
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
