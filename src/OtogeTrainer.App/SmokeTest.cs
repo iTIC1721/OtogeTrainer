@@ -283,6 +283,80 @@ internal sealed partial class SmokeTest(MainWindow window, ShellViewModel shell,
         encoder.Save(stream);
     }
 
+    [DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr hwnd, IntPtr dc, uint flags);
+    [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
+    [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleDC(IntPtr dc);
+    [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleBitmap(IntPtr dc, int width, int height);
+    [DllImport("gdi32.dll")] private static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
+    [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr obj);
+    [DllImport("gdi32.dll")] private static extern bool DeleteDC(IntPtr dc);
+
+    /// <summary>
+    /// 화면에 합성된 이 창만(다른 창은 찍히지 않는다) PNG 로 남기고, 제목 줄에서 거의 흰 픽셀의 비율을 돌려준다.
+    /// 보이지 않는 데스크톱에는 합성된 그림이 없어 <c>-RealInput</c> 에서만 쓸 수 있다.
+    /// </summary>
+    private double CaptureOnScreen(string fileName)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        var dpi = VisualTreeHelper.GetDpi(window);
+        var (width, height) = ((int)(window.ActualWidth * dpi.DpiScaleX), (int)(window.ActualHeight * dpi.DpiScaleY));
+        var screen = GetDC(IntPtr.Zero);
+        var dc = CreateCompatibleDC(screen);
+        var handle = CreateCompatibleBitmap(screen, width, height);
+        var previous = SelectObject(dc, handle);
+        BitmapSource image;
+        try
+        {
+            PrintWindow(hwnd, dc, 2);   // PW_RENDERFULLCONTENT
+            SelectObject(dc, previous);
+            image = new FormatConvertedBitmap(
+                Imaging.CreateBitmapSourceFromHBitmap(handle, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()),
+                PixelFormats.Bgr32, null, 0);
+        }
+        finally
+        {
+            DeleteObject(handle);
+            DeleteDC(dc);
+            _ = ReleaseDC(IntPtr.Zero, screen);
+        }
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(image));
+        using (var stream = File.Create(Path.Combine(AppContext.BaseDirectory, fileName))) encoder.Save(stream);
+
+        var inset = (int)(12 * dpi.DpiScaleX);
+        var bar = new Int32Rect(inset, inset, width - 2 * inset, (int)(24 * dpi.DpiScaleY));
+        var pixels = new byte[bar.Width * bar.Height * 4];
+        image.CopyPixels(bar, pixels, bar.Width * 4, 0);
+        var white = 0;
+        for (var i = 0; i < pixels.Length; i += 4)
+            if (pixels[i] > 200 && pixels[i + 1] > 200 && pixels[i + 2] > 200) white++;
+        return white * 4.0 / pixels.Length;
+    }
+
+    /// <summary>창 크기를 바꾼 뒤에도 제목 줄이 어둡게 그려져 있는지 진짜 화면에서 본다.</summary>
+    private void CheckTitleBarOnScreen(string when, string fileName)
+    {
+        if (!realInput) return;
+        var white = CaptureOnScreen(fileName);
+        Check(white < 0.15, $"진짜 화면의 제목 줄: {when}", $"흰 픽셀 {white:P1}");
+    }
+
+    /// <summary>조절 창(Popup)처럼 창이 아닌 요소를 PNG 로 남긴다.</summary>
+    private static void CaptureElement(FrameworkElement element, string fileName)
+    {
+        var dpi = VisualTreeHelper.GetDpi(element);
+        var bitmap = new RenderTargetBitmap(
+            (int)(element.ActualWidth * dpi.DpiScaleX), (int)(element.ActualHeight * dpi.DpiScaleY),
+            dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        bitmap.Render(element);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var stream = File.Create(Path.Combine(AppContext.BaseDirectory, fileName));
+        encoder.Save(stream);
+    }
+
     private static string? FindAsset(string fileName)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

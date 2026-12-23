@@ -81,9 +81,7 @@ public sealed partial class ShellViewModel : ObservableObject
             var window = new NamePromptWindow(title, message, initial, validate) { Owner = System.Windows.Application.Current.MainWindow };
             return window.ShowDialog() == true ? window.Result : null;
         };
-        Library.Confirm = message => System.Windows.MessageBox.Show(
-            System.Windows.Application.Current.MainWindow, message, "OtogeTrainer",
-            System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Question) == System.Windows.MessageBoxResult.OK;
+        Library.Confirm = (message, okText) => ConfirmWindow.Ask(System.Windows.Application.Current.MainWindow, message, okText);
         Library.PickDirectory = (title, message, current, excluded) =>
         {
             var window = new DirectoryPickerWindow(title, message, Library.Tree, current, excluded)

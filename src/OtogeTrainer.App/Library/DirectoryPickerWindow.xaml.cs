@@ -14,6 +14,7 @@ public partial class DirectoryPickerWindow : Window
         string title, string message, DirectoryTree tree, long? current, IReadOnlySet<long>? excluded = null)
     {
         InitializeComponent();
+        WindowTheme.UseDark(this);
         Title = $"{title} — OtogeTrainer";
         Heading.Text = title;
         Message.Text = message;
@@ -50,7 +51,7 @@ public partial class DirectoryPickerWindow : Window
 
 public sealed record DirectoryChoice(long? Id, string Name, int Depth, bool IsSelectable, bool IsCurrent)
 {
-    public string Icon => Id is null ? "🏠" : "📁";
+    public string Icon => Id is null ? "home" : "folder";
     public Thickness Indent => new((Depth + 1) * 20, 0, 0, 0);
     public string Note => IsCurrent ? "지금 위치" : IsSelectable ? "" : "옮길 수 없음";
 }

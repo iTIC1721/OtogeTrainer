@@ -119,6 +119,13 @@ public class TimecodeTests
         => Assert.Equal(expected, Timecode.Format(TimeSpan.FromMilliseconds(ms)));
 
     [Theory]
+    [InlineData(94_691, 193_100, "01:34.691")]
+    [InlineData(94_691, 3_600_000, "00:01:34.691")]   // 긴 영상은 처음부터 시간 자리를 둔다
+    [InlineData(0, 0, "00:00.000")]
+    public void FormatWithin_자릿수는_영상_길이로_정한다(long ms, long durationMs, string expected)
+        => Assert.Equal(expected, Timecode.FormatWithin(TimeSpan.FromMilliseconds(ms), TimeSpan.FromMilliseconds(durationMs)));
+
+    [Theory]
     [InlineData(261_000, "4:21")]
     [InlineData(3_723_000, "1:02:03")]
     public void FormatShort(long ms, string expected)

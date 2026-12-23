@@ -3,11 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="clr-namespace:OtogeTrainer.App"
         xmlns:lib="clr-namespace:OtogeTrainer.App.Library"
-        Title="녹화 폴더 — OtogeTrainer"
+        xmlns:c="clr-namespace:OtogeTrainer.App.Controls"
+        Title="녹화 폴더 — OtogeTrainer" Style="{StaticResource DialogWindow}"
         Width="720" SizeToContent="Height" MaxHeight="760"
-        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
-        Background="{StaticResource Bg0}" FontFamily="{StaticResource UiFont}"
-        UseLayoutRounding="True">
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
 
     <Window.Resources>
         <app:HasValueToVisibilityConverter x:Key="HasValue" />
@@ -15,50 +14,50 @@
         <app:NonZeroToVisibilityConverter x:Key="NonZero" />
     </Window.Resources>
 
-    <DockPanel Margin="24,20,24,20">
+    <DockPanel Margin="28,16,28,20">
         <StackPanel DockPanel.Dock="Top">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="＋  폴더 추가"
+                <Button DockPanel.Dock="Right" Content="폴더 추가"
                         Command="{Binding AddCommand}" />
-                <TextBlock Text="녹화 폴더" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="녹화 폴더" Style="{StaticResource Heading}" VerticalAlignment="Center" />
             </DockPanel>
-            <TextBlock Margin="0,8,0,0" Style="{StaticResource Caption}" FontSize="12.5" TextWrapping="Wrap"
-                       Text="녹화 영상이 저장되는 폴더를 등록하면 앱을 켤 때마다 새 영상을 찾아 라이브러리에 올립니다 (하위 폴더 포함). 폴더마다 새 영상을 넣을 디렉토리를 정할 수 있습니다 — 게임별로 녹화 폴더를 나눠 쓰면 따로 옮길 필요가 없습니다. 폴더 안에 폴더를 둘 다 등록했다면 더 안쪽 폴더의 설정을 따릅니다." />
+            <TextBlock Margin="0,8,0,0" Style="{StaticResource Caption}" LineHeight="20" TextWrapping="Wrap"
+                       Text="등록한 폴더(하위 폴더 포함)에 새 영상이 생기면 라이브러리에 올립니다. 폴더마다 새 영상을 넣을 디렉토리를 정할 수 있습니다. 폴더 안의 폴더까지 둘 다 등록했다면 안쪽 폴더의 설정을 따릅니다." />
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom">
-            <Border Margin="0,12,0,0" Padding="12,8" CornerRadius="5" Background="{StaticResource Bg2}"
+            <Border Margin="0,12,0,0" Padding="16,11" CornerRadius="12" Background="{StaticResource Bg2}"
                     Visibility="{Binding Notice, Converter={StaticResource HasValue}}">
-                <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" FontSize="12.5" />
+                <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" FontSize="13.5" />
             </Border>
             <DockPanel Margin="0,12,0,0"
                        Visibility="{Binding ExcludedCount, Converter={StaticResource NonZero}}">
-                <Button DockPanel.Dock="Right" Content="모두 다시 포함" Padding="10,3" MinHeight="26"
+                <Button DockPanel.Dock="Right" Content="모두 다시 포함"
                         Command="{Binding ClearExclusionsCommand}"
                         ToolTip="목록에서 제거했던 영상을 다음 스캔에서 다시 올립니다" />
-                <TextBlock Style="{StaticResource Caption}" FontSize="12.5" VerticalAlignment="Center" TextWrapping="Wrap"
+                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
                            Text="{Binding ExcludedCount, StringFormat='목록에서 제거한 영상 {0}개는 스캔에서 건너뜁니다.'}" />
             </DockPanel>
             <DockPanel Margin="0,18,0,0">
                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="닫기" MinWidth="88"
                         Click="OnClose" IsDefault="True" />
-                <TextBlock Style="{StaticResource Caption}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,16,0"
+                <TextBlock Style="{StaticResource Caption}" FontSize="12.5" LineHeight="19" TextWrapping="Wrap" Margin="0,0,24,0"
                            Text="등록을 해제해도 파일은 지우지 않습니다. 한 번도 열지 않은 영상만 목록에서 빠지고, 재생 기록 · 북마크 · 태그 · 오프셋이 있는 영상은 남습니다." />
             </DockPanel>
         </StackPanel>
 
-        <Border Margin="0,16,0,0" Background="{StaticResource Bg1}" CornerRadius="6" Padding="8">
+        <Border Margin="0,16,0,0" Style="{StaticResource Card}">
             <Grid>
-                <TextBlock Text="등록된 폴더가 없습니다." Style="{StaticResource Caption}" FontSize="13"
+                <TextBlock Text="등록된 폴더가 없습니다." Style="{StaticResource Caption}" FontSize="14"
                            HorizontalAlignment="Center" Margin="0,24"
                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"
+                <ScrollViewer Style="{StaticResource OverlayScroll}"
                               Visibility="{Binding IsEmpty, Converter={StaticResource InverseBool}}">
                     <ItemsControl ItemsSource="{Binding Folders}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type lib:FolderItem}">
-                                <Grid Margin="8,8">
+                                <Grid Margin="10,8">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
@@ -69,7 +68,7 @@
                                     </Grid.ColumnDefinitions>
 
                                     <StackPanel>
-                                        <TextBlock x:Name="PathText" Text="{Binding Path}" FontSize="14"
+                                        <TextBlock x:Name="PathText" Text="{Binding Path}" FontSize="14" FontWeight="SemiBold"
                                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
                                         <TextBlock x:Name="ScanText" Text="{Binding LastScanText}" Style="{StaticResource Caption}"
                                                    Margin="0,2,0,0" HorizontalAlignment="Left" />
@@ -77,16 +76,15 @@
 
                                     <Button Grid.Column="1" Style="{StaticResource GhostButton}" VerticalAlignment="Top"
                                             Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            CommandParameter="{Binding}">
-                                        <TextBlock Text="등록 해제" Foreground="{StaticResource Danger}" />
-                                    </Button>
+                                            CommandParameter="{Binding}" Content="등록 해제" Foreground="{StaticResource Danger}" />
 
                                     <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0">
                                         <TextBlock DockPanel.Dock="Left" Text="새 영상 넣을 곳" Style="{StaticResource Caption}" Margin="0,0,10,0" />
-                                        <Button DockPanel.Dock="Right" Content="변경…" Padding="10,3" MinHeight="26"
+                                        <Button DockPanel.Dock="Right" Content="변경…"
                                                 Command="{Binding DataContext.ChangeTargetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                 CommandParameter="{Binding}" />
-                                        <TextBlock Text="{Binding TargetText, StringFormat='📁 {0}'}" FontSize="13" VerticalAlignment="Center"
+                                        <c:Icon DockPanel.Dock="Left" Kind="folder" Width="15" Height="15" Foreground="{StaticResource Fg1}" Margin="0,0,7,0" />
+                                        <TextBlock Text="{Binding TargetText}" FontSize="13.5" VerticalAlignment="Center"
                                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding TargetText}" Margin="0,0,10,0" />
                                     </DockPanel>
 
@@ -94,7 +92,7 @@
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding Exists}" Value="False">
                                         <Setter TargetName="PathText" Property="Opacity" Value="0.55" />
-                                        <Setter TargetName="ScanText" Property="Text" Value="⚠ 폴더를 찾을 수 없음 (외장 디스크가 빠졌거나 이름이 바뀜)" />
+                                        <Setter TargetName="ScanText" Property="Text" Value="폴더를 찾을 수 없음 (외장 디스크가 빠졌거나 이름이 바뀜)" />
                                         <Setter TargetName="ScanText" Property="Foreground" Value="{StaticResource Danger}" />
                                     </DataTrigger>
                                 </DataTemplate.Triggers>

@@ -6,7 +6,6 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using OtogeTrainer.App.Settings;
-using OtogeTrainer.Core.Playback;
 using OtogeTrainer.Playback;
 
 namespace OtogeTrainer.App.Player;
@@ -26,6 +25,15 @@ public partial class PlayerView : UserControl
         Timeline.AddHandler(PreviewMouseMoveEvent, new MouseEventHandler(OnTimelineMove), handledEventsToo: true);
         Timeline.AddHandler(PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler(OnTimelineUp), handledEventsToo: true);
         Timeline.AddHandler(LostMouseCaptureEvent, new MouseEventHandler(OnTimelineCaptureLost), handledEventsToo: true);
+
+        foreach (var (popup, panel) in new[] { (SpeedPopup, SpeedPanel), (OffsetPopup, OffsetPanel) })
+        {
+            popup.CustomPopupPlacementCallback = PlacePopup;
+            // 조절 창의 버튼을 눌러도 키보드 포커스는 주 창에 남는다. 옮겨 가면 ESC 가 듣지 않는다
+            panel.PreviewGotKeyboardFocus += (_, e) => e.Handled = true;
+        }
+
+        ControlsPanel.SizeChanged += (_, _) => ApplyDensity();
     }
 
     private PlayerViewModel? ViewModel => DataContext as PlayerViewModel;
@@ -42,49 +50,116 @@ public partial class PlayerView : UserControl
     /// <summary>자동 검증용. 있으면 실제 커서 대신 이 위치를 쓴다 (커서를 움직이지 않고 검증하기 위해).</summary>
     internal Func<IInputElement, Point>? TestPointer { get; set; }
 
-    // ── 오프셋 프리셋 (D-9) ──────────────────────────────────────────────────
+    // ── 배속 · 오프셋 세부 조절 ──────────────────────────────────────────────
+
+    internal Popup SpeedPopupControl => SpeedPopup;
+
+    internal Popup OffsetPopupControl => OffsetPopup;
 
     /// <summary>
-    /// 프리셋 메뉴는 누를 때마다 목록으로 새로 만든다. 설정 창에서 바뀐 이름 · 값이 바로 반영되고,
-    /// 지금 오프셋과 같은 프리셋에 체크가 붙는다.
+    /// 조절 창을 모두 닫는다. 창이 움직이거나 화면이 바뀔 때, 그리고 <b>재생을 시작할 때</b> 부른다 —
+    /// 재생하는 영상을 가리면 안 된다. 창 모드에서는 재생 중에 다시 열 수 있다.
     /// </summary>
-    private void OnOffsetPresetsClick(object sender, RoutedEventArgs e)
+    public void ClosePopups() => SpeedPopup.IsOpen = OffsetPopup.IsOpen = false;
+
+    private void Toggle(Popup popup)
+    {
+        var open = !popup.IsOpen;
+        ClosePopups();
+        popup.IsOpen = open;
+    }
+
+    /// <summary>타임라인 바로 위, 오른쪽 정렬. 판정선이 있는 가운데를 가리지 않는다.</summary>
+    private CustomPopupPlacement[] PlacePopup(Size popup, Size target, Point offset)
+    {
+        var scale = Timeline.ActualWidth > 0 ? target.Width / Timeline.ActualWidth : 1;   // 인자는 장치 픽셀로 온다
+        var inset = _floating ? 0 : 14;
+        return [new CustomPopupPlacement(
+            new Point(target.Width - popup.Width - inset * scale, -popup.Height - 10 * scale), PopupPrimaryAxis.None)];
+    }
+
+    private void OnSpeedValueClick(object sender, RoutedEventArgs e) => Toggle(SpeedPopup);
+
+    private void OnOffsetValueClick(object sender, RoutedEventArgs e)
+    {
+        // 조절 창은 포커스를 받지 않으므로 키보드로는 프리셋을 고를 수 없다. 키보드로 눌렀으면 메뉴를 띄운다 (NFR-11)
+        if (OffsetPresetButton.IsKeyboardFocused && InputManager.Current.MostRecentInputDevice is KeyboardDevice)
+        {
+            ClosePopups();
+            ShowPresetMenu();
+            return;
+        }
+
+        RefreshAddPreset();
+        Toggle(OffsetPopup);
+    }
+
+    private void OnAddPresetClick(object sender, RoutedEventArgs e)
+    {
+        ViewModel?.AddCurrentOffsetAsPreset();
+        RefreshAddPreset();
+    }
+
+    private void RefreshAddPreset()
+    {
+        if (ViewModel is not { } vm) return;
+        AddPresetButton.IsEnabled = vm.OffsetPresets.CanAdd;
+        AddPresetText.Text = AddPresetLabel(vm);
+    }
+
+    private static string AddPresetLabel(PlayerViewModel vm) => vm.OffsetPresets.CanAdd
+        ? "지금 값을 프리셋으로 추가"
+        : $"프리셋은 {OffsetPresetList.MaxCount}개까지입니다 (설정에서 정리)";
+
+    private void ShowPresetMenu()
     {
         if (ViewModel is not { } vm) return;
 
         var menu = new ContextMenu { PlacementTarget = OffsetPresetButton, Placement = PlacementMode.Top };
         foreach (var preset in vm.OffsetPresets.Items)
         {
-            var item = new MenuItem
+            menu.Items.Add(new MenuItem
             {
                 Header = $"{preset.Name}    {preset.OffsetText}",
                 IsChecked = vm.HasVideo && preset.OffsetMs == vm.OffsetMs,
-                IsEnabled = vm.HasVideo,
-            };
-            item.Click += (_, _) => vm.ApplyOffsetPreset(preset);
-            menu.Items.Add(item);
+                Command = vm.ApplyOffsetPresetCommand,
+                CommandParameter = preset,
+            });
         }
+        if (menu.Items.Count > 0) menu.Items.Add(new Separator());
 
-        if (vm.OffsetPresets.Items.Count == 0)
-            menu.Items.Add(new MenuItem { Header = "저장된 프리셋이 없습니다", IsEnabled = false });
-
-        menu.Items.Add(new Separator());
-        var add = new MenuItem
-        {
-            Header = vm.OffsetPresets.CanAdd
-                ? $"지금 값({vm.OffsetText})을 프리셋으로 추가"
-                : $"프리셋은 {OffsetPresetList.MaxCount}개까지입니다 (설정에서 정리)",
-            IsEnabled = vm.OffsetPresets.CanAdd,
-        };
+        var add = new MenuItem { Header = AddPresetLabel(vm), IsEnabled = vm.OffsetPresets.CanAdd };
         add.Click += (_, _) => vm.AddCurrentOffsetAsPreset();
         menu.Items.Add(add);
-
         menu.IsOpen = true;
+    }
+
+    // ── 좁은 창 ──────────────────────────────────────────────────────────────
+
+    /// <summary>이보다 좁으면 글자를 덜고 간격을 줄인다. 버튼은 하나도 빼지 않는다 (재생 중에는 버튼이 유일한 길이다).</summary>
+    private const double CompactWidth = 1130;
+
+    private void ApplyDensity()
+    {
+        var compact = ControlsPanel.ActualWidth < CompactWidth;
+        JumpBackText.Visibility = JumpForwardText.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        JumpBackButton.Width = JumpForwardButton.Width = compact ? 40 : 72;
+        PlayButton.Margin = new Thickness(compact ? 2 : 6, 0, compact ? 2 : 6, 0);
+        PositionLabel.Margin = new Thickness(compact ? 6 : 14, 0, 0, 0);
+        PositionLabel.FontSize = compact ? 16 : 18;
+        PositionLabel.MinWidth = compact ? 88 : 98;
+        FrameColumn.Width = compact ? 64 : 78;
+        SpeedValueButton.Width = compact ? 60 : 66;
+        OffsetPresetButton.Width = compact ? 80 : 88;
+        SlotList.Margin = new Thickness(compact ? 4 : 10, 0, 0, 0);
+        VolumeSlider.Width = compact ? 48 : 76;
+        VolumeSlider.Margin = new Thickness(0, 0, compact ? 0 : 8, 0);
+        if (!_floating) ButtonRow.Margin = new Thickness(compact ? 8 : 14, 17, compact ? 8 : 14, 0);
     }
 
     // ── 전체화면 떠 있는 컨트롤 ──────────────────────────────────────────────
 
-    private Brush? _dockedBackground;
+    private bool _floating;
 
     /// <summary>
     /// 컨트롤 영역을 이 화면에서 떼어 낸다. 전체화면에서 영상 위에 띄우기 위해서다.
@@ -92,43 +167,32 @@ public partial class PlayerView : UserControl
     /// </summary>
     public Border DetachControls()
     {
-        if (ControlsPanel.Parent is Panel parent) parent.Children.Remove(ControlsPanel);
-        _dockedBackground ??= ControlsPanel.Background;
-        ControlsPanel.Background = FloatingBackground;
-        ControlsPanel.CornerRadius = new CornerRadius(10);
-        ControlsPanel.BorderBrush = FloatingBorder;
-        ControlsPanel.BorderThickness = new Thickness(1);
+        LayoutRoot.Children.Remove(ControlsPanel);
+        SetFloating(true);
         return ControlsPanel;
     }
 
-    /// <summary>떼어 냈던 컨트롤 영역을 원래 자리(하단)로 되돌린다.</summary>
+    /// <summary>떼어 냈던 컨트롤 영역을 원래 자리(하단)로 되돌린다. 띄운 쪽에서 먼저 놓아야 한다.</summary>
     public void AttachControls()
     {
-        if (ControlsPanel.Parent == LayoutRoot) return;
-        switch (ControlsPanel.Parent)
-        {
-            case Panel panel: panel.Children.Remove(ControlsPanel); break;
-            case ContentControl host: host.Content = null; break;
-            case Decorator decorator: decorator.Child = null; break;
-        }
-
-        ControlsPanel.Background = _dockedBackground;
-        ControlsPanel.CornerRadius = default;
-        ControlsPanel.BorderThickness = default;
+        SetFloating(false);
         Grid.SetRow(ControlsPanel, 2);
         LayoutRoot.Children.Add(ControlsPanel);
     }
 
-    internal Border Controls => ControlsPanel;
-
-    private static readonly Brush FloatingBackground = Frozen(new SolidColorBrush(Color.FromArgb(0xD0, 0x16, 0x18, 0x1D)));
-    private static readonly Brush FloatingBorder = Frozen(new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)));
-
-    private static Brush Frozen(Brush brush)
+    private void SetFloating(bool floating)
     {
-        brush.Freeze();
-        return brush;
+        ClosePopups();
+        _floating = floating;
+        ControlsPanel.Height = floating ? 170 : 76;
+        ControlsPanel.Background = (Brush)FindResource(floating ? "FloatingShade" : "Bg0");
+        TimelineRow.Margin = floating ? new Thickness(28, 72, 28, 0) : default;
+        ButtonRow.Margin = floating ? new Thickness(24, 98, 24, 0) : new Thickness(14, 17, 14, 0);
+        ApplyDensity();
+        FloatingNote.Visibility = floating ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    internal Border Controls => ControlsPanel;
 
     // ── 타임라인 (FR-202) ────────────────────────────────────────────────────
     //
@@ -192,20 +256,15 @@ public partial class PlayerView : UserControl
     }
 }
 
-/// <summary>북마크 슬롯의 짧은 시간 표기. 1시간 미만이면 <c>M:SS.f</c>.</summary>
-public sealed class SlotTimeConverter : IValueConverter
+/// <summary>두 수가 같은가. 지금 배속과 같은 프리셋을 표시한다.</summary>
+public sealed class SameNumberConverter : IMultiValueConverter
 {
-    public static readonly SlotTimeConverter Instance = new();
+    /// <summary>XAML 트리거에서 비교할 값. <c>Tag</c> 는 object 라 문자열 "True" 와는 같지 않다.</summary>
+    public static readonly object True = true;
 
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        if (value is not long ms) return "—";
-        var t = TimeSpan.FromMilliseconds(ms);
-        return t.TotalHours >= 1
-            ? Timecode.FormatShort(t)
-            : $"{(int)t.TotalMinutes}:{t.Seconds:00}.{t.Milliseconds / 100}";
-    }
+    public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture)
+        => values is [double a, double b] && Math.Abs(a - b) < 0.001;
 
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+    public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }

@@ -12,6 +12,7 @@ public partial class NamePromptWindow : Window
     public NamePromptWindow(string title, string message, string initial, Func<string, string?> validate)
     {
         InitializeComponent();
+        WindowTheme.UseDark(this);
         _validate = validate;
 
         Title = $"{title} — OtogeTrainer";

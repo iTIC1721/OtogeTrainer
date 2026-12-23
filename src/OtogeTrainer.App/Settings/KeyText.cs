@@ -92,6 +92,25 @@ public static class KeyText
         _ => "",
     };
 
+    /// <summary>일시정지 중에만 듣는 고정 단축키. 처리는 <c>PlayerViewModel.HandleShortcut</c> · <c>ShellViewModel.HandleShortcut</c>.</summary>
+    public static IReadOnlyList<ShortcutInfo> PausedShortcuts { get; } =
+    [
+        new("Space", "재생"),
+        new("← →", "점프"),
+        new(", .", "프레임 (Shift+← → 도 같음)"),
+        new("↑ ↓", "배속 ±0.05"),
+        new("Ctrl+↑ ↓", "배속 프리셋"),
+        new("[ ]", "오프셋 ±5ms (Ctrl 은 ±1)"),
+        new("Ctrl+Shift+0", "오프셋 0"),
+        new("1 ~ 5", "북마크로 이동"),
+        new("Ctrl+1 ~ 5", "북마크 저장"),
+        new("Shift+1 ~ 5", "북마크 비우기"),
+        new("M", "음소거"),
+        new("+ −", "볼륨"),
+        new("Alt+←", "라이브러리로"),
+        new("Ctrl+O", "영상 열기"),
+    ];
+
     /// <summary>설정 화면과 안내 문구에서 쓰는 순서. 기본 배치 F1 → F7 순서와 같다.</summary>
     public static readonly IReadOnlyList<PlaybackAction> DisplayOrder =
     [
@@ -100,3 +119,5 @@ public static class KeyText
         PlaybackAction.ToggleFullscreen,
     ];
 }
+
+public sealed record ShortcutInfo(string Keys, string Label);

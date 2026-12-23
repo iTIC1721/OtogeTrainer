@@ -85,6 +85,15 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>영상은 있지만 검색 · 필터 결과가 없다.</summary>
     [ObservableProperty] private bool _hasNoResults;
 
+    /// <summary>
+    /// 맨 위에 크게 보여 주는 마지막에 본 영상. 최상위에서 검색 · 필터 없이 볼 때만 있다.
+    /// 어느 디렉토리에 있든 나오므로, 찾아 들어가지 않고 바로 이어서 볼 수 있다. (D-12)
+    /// </summary>
+    [ObservableProperty] private VideoCardItem? _hero;
+
+    /// <summary>큰 영상의 색. 디렉토리나 검색으로 큰 영상이 사라져도 색은 그대로 둔다.</summary>
+    [ObservableProperty] private ArtPalette _heroPalette = ArtPalette.Default;
+
     [ObservableProperty] private string _listHeader = "";
     [ObservableProperty] private string? _scanStatus;
     [ObservableProperty] private bool _isScanning;
@@ -110,8 +119,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>셸이 연결한다. (제목, 안내, 처음 값, 검사) → 입력한 이름 또는 취소 시 null.</summary>
     public Func<string, string, string, Func<string, string?>, string?>? PromptName { get; set; }
 
-    /// <summary>셸이 연결한다. 확인 질문 → 예/아니오.</summary>
-    public Func<string, bool>? Confirm { get; set; }
+    /// <summary>셸이 연결한다. (확인 질문, 실행 버튼 이름) → 예/아니오. 질문의 첫 문단이 제목이 된다.</summary>
+    public Func<string, string, bool>? Confirm { get; set; }
 
     /// <summary>셸이 연결한다. (제목, 안내, 지금 위치, 고를 수 없는 디렉토리) → 고른 곳. 취소면 null.</summary>
     public Func<string, string, long?, IReadOnlySet<long>?, DirectoryPick?>? PickDirectory { get; set; }
@@ -208,6 +217,9 @@ public sealed partial class LibraryViewModel : ObservableObject
         var total = await _library.CountAsync(query);
         var folders = await _library.GetFoldersAsync();
         var tags = await _library.GetTagsAsync();
+        var last = filtered || CurrentDirectoryId is not null
+            ? null
+            : (await _library.QueryAsync(new VideoQuery(Sort: VideoSort.RecentlyPlayed, Limit: 1))).FirstOrDefault();
         var anyVideo = items.Count > 0 || (await _library.QueryAsync(new VideoQuery(Limit: 1))).Count > 0;
         if (generation != _refreshGeneration) return;   // 그사이 검색어가 또 바뀌었다
 
@@ -215,6 +227,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         if (_shownQuery is { } shown && shown with { Sort = query.Sort } != query) ClearSelection();
 
         Tree = tree;
+        ShowHero(last);
         _shownQuery = query;
         Videos.Clear();
         AddCards(items, filtered);
@@ -261,6 +274,19 @@ public sealed partial class LibraryViewModel : ObservableObject
             : Directories.Count > 0 ? $"디렉토리 {Directories.Count} · 영상 {total}" : $"영상 {total}";
         HasMore = Videos.Count < total;
         OnPropertyChanged(nameof(IsFiltered));
+    }
+
+    private void ShowHero(LibraryItem? last)
+    {
+        if (last?.Video.LastPlayedAt is null || !File.Exists(last.Video.Path))
+        {
+            Hero = null;
+            return;
+        }
+
+        var thumbnail = _paths.ThumbnailFor(last.Video.Fingerprint);
+        HeroPalette = ArtPalette.FromFile(thumbnail);
+        Hero = new VideoCardItem(last, thumbnail, _clock.GetUtcNow(), thumbnailWidth: 1280);
     }
 
     private void AddCards(IEnumerable<LibraryItem> items, bool filtered)
@@ -436,7 +462,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         var ok = Confirm?.Invoke(
             $"'{item.Name}' 디렉토리를 삭제할까요?\n\n" +
             $"안에 있는 영상 {item.VideoCount}개와 하위 디렉토리는 '{parentPath}' 로 올라갑니다.\n" +
-            "영상 기록과 실제 파일은 지워지지 않습니다.") ?? true;
+            "영상 기록과 실제 파일은 지워지지 않습니다.", "디렉토리 삭제") ?? true;
         if (ok) await DeleteDirectoryAsync(item);
     }
 
@@ -494,7 +520,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         var ok = Confirm?.Invoke(
             $"'{item.Title}' 을(를) 목록에서 제거할까요?\n\n" +
             "실제 파일은 지우지 않습니다. 이 영상의 북마크 · 오프셋 · 태그 기록은 함께 지워집니다.\n" +
-            "녹화 폴더 안의 파일이어도 다시 올라오지 않습니다. 파일을 직접 열면 다시 목록에 들어옵니다.") ?? true;
+            "녹화 폴더 안의 파일이어도 다시 올라오지 않습니다. 파일을 직접 열면 다시 목록에 들어옵니다.", "목록에서 제거") ?? true;
         if (ok) await RemoveVideosAsync([item.VideoId]);
     }
 
@@ -512,7 +538,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         var ok = Confirm?.Invoke(
             $"'{item.Name}' 과(와) 그 아래 디렉토리에 있는 영상 {ids.Count}개를 모두 목록에서 제거할까요?\n\n" +
             "디렉토리는 남습니다. 실제 파일은 지우지 않습니다. 영상들의 북마크 · 오프셋 · 태그 기록은 함께 지워집니다.\n" +
-            "녹화 폴더 안의 파일이어도 다시 올라오지 않습니다.") ?? true;
+            "녹화 폴더 안의 파일이어도 다시 올라오지 않습니다.", "모두 제거") ?? true;
         if (ok) await RemoveVideosAsync(ids);
     }
 
@@ -674,7 +700,7 @@ public sealed partial class TagChip(string name, int count) : ObservableObject
 /// <summary>목록 카드 한 장. (UI-BLUEPRINT §3)</summary>
 public sealed partial class VideoCardItem : ObservableObject
 {
-    public VideoCardItem(LibraryItem source, string thumbnailPath, DateTimeOffset now, string locationText = "")
+    public VideoCardItem(LibraryItem source, string thumbnailPath, DateTimeOffset now, string locationText = "", int thumbnailWidth = 480)
     {
         var v = source.Video;
         VideoId = v.Id;
@@ -687,13 +713,17 @@ public sealed partial class VideoCardItem : ObservableObject
 
         DurationText = v.DurationMs is { } d ? Timecode.FormatShort(TimeSpan.FromMilliseconds(d)) : "";
         Progress = v.Progress;
-        ProgressText = v.LastPlayedAt is null ? "" : v.Progress >= 0.95 ? "완료" : $"{v.Progress:P0}";
+        PositionText = v.LastPlayedAt is null ? "" : Timecode.FormatShort(TimeSpan.FromMilliseconds(v.LastPositionMs))
+                       + (DurationText.Length > 0 ? $" / {DurationText}" : "");
         LastPlayedText = v.LastPlayedAt is { } at ? Relative(now - at, at) : "재생 전";
-        BookmarkText = source.BookmarkCount > 0 ? $"🔖{source.BookmarkCount}" : "";
-        OffsetText = v.AvOffsetMs is { } ms and not 0 ? $"⏱{ms:+0;-0} ms" : "";
-        SpeedText = v.LastSpeed is { } s && Math.Abs(s - 1.0) > 0.001 ? $"{s:0.##}x" : "";
+        BookmarkText = source.BookmarkCount > 0 ? $"북마크 {source.BookmarkCount}" : "";
+        OffsetText = v.AvOffsetMs is { } ms and not 0 ? $"{ms:+0;-0} ms" : "";
+        SpeedText = v.LastSpeed is { } s && Math.Abs(s - 1.0) > 0.001 ? $"{s:0.00}×" : "";
         TagsText = string.Join("  ", source.Tags.Select(t => "#" + t));
-        Thumbnail = IsMissing ? null : LoadThumbnail(thumbnailPath);
+        MetaText = IsMissing
+            ? "파일을 찾을 수 없음 — 옮겨졌거나 삭제됨"
+            : string.Join(" · ", new[] { LastPlayedText, BookmarkText, SpeedText, OffsetText }.Where(t => t.Length > 0));
+        Thumbnail = IsMissing ? null : LoadThumbnail(thumbnailPath, thumbnailWidth);
     }
 
     /// <summary>여러 개 옮기기로 골랐는가.</summary>
@@ -710,7 +740,12 @@ public sealed partial class VideoCardItem : ObservableObject
     public bool IsMissing { get; }
     public string DurationText { get; }
     public double Progress { get; }
-    public string ProgressText { get; }
+
+    /// <summary>지난번에 멈춘 곳과 길이. <c>1:34 / 3:13</c></summary>
+    public string PositionText { get; }
+
+    /// <summary>카드 아래 한 줄: 언제 봤는지 · 북마크 · 배속 · 오프셋.</summary>
+    public string MetaText { get; }
     public string LastPlayedText { get; }
     public string BookmarkText { get; }
     public string OffsetText { get; }
@@ -732,7 +767,7 @@ public sealed partial class VideoCardItem : ObservableObject
     /// 썸네일은 플레이어를 떠날 때마다 같은 이름으로 덮어쓴다. 그래서
     /// <c>OnLoad</c>(파일을 잡고 있지 않음)와 <c>IgnoreImageCache</c>(URI 가 같아도 새로 읽음)가 둘 다 필요하다.
     /// </summary>
-    private static BitmapImage? LoadThumbnail(string path)
+    private static BitmapImage? LoadThumbnail(string path, int width)
     {
         if (!File.Exists(path)) return null;
         try
@@ -742,7 +777,7 @@ public sealed partial class VideoCardItem : ObservableObject
             image.UriSource = new Uri(path);
             image.CacheOption = BitmapCacheOption.OnLoad;
             image.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-            image.DecodePixelWidth = 480;
+            image.DecodePixelWidth = width;
             image.EndInit();
             image.Freeze();
             return image;

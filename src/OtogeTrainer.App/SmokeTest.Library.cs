@@ -19,7 +19,7 @@ internal sealed partial class SmokeTest
         await SeekAndSettle(12.0);
         player.SaveSlot(1);
         await shell.BackToLibraryAsync();
-        Check(shell.Library.Videos.Count == 1 && shell.Library.Videos[0].BookmarkText == "🔖1", "준비: 기록이 있는 영상 1편");
+        Check(shell.Library.Videos.Count == 1 && shell.Library.Videos[0].BookmarkText == "북마크 1", "준비: 기록이 있는 영상 1편");
 
         // ── 9. 실패 경로 ────────────────────────────────────────────────
         Emit("");
@@ -133,7 +133,7 @@ internal sealed partial class SmokeTest
               "프리셋이 설정 파일에 저장", string.Join(", ", savedPresets.Select(p => $"{p.Name} {p.OffsetText}")));
 
         var thirtyRecord = (await folderLib.QueryAsync(new Core.Library.VideoQuery("frametest_30")))[0].Video;
-        Check(thirtyRecord.AvOffsetMs == 45 && shell.Library.Videos.First(v => v.Title.StartsWith("frametest_30")).OffsetText == "⏱+45 ms",
+        Check(thirtyRecord.AvOffsetMs == 45 && shell.Library.Videos.First(v => v.Title.StartsWith("frametest_30")).OffsetText == "+45 ms",
               "영상 오프셋은 DB · 카드에 반영", $"{thirtyRecord.AvOffsetMs}");
 
         await foldersVm.RemoveAsync(foldersVm.Folders[0]);
@@ -317,6 +317,7 @@ internal sealed partial class SmokeTest
         // ── 9-6. 여러 개 골라 옮기기 (D-11) ─────────────────────────────
         Emit("");
         Emit("9-6. 여러 영상을 골라 한꺼번에 옮기기 (D-11)");
+        Capture(window, "m3-library-scrolled.png");
         window.LibraryList.ScrollToTop();
         await Task.Delay(300);
         System.Windows.Controls.Button Named(int card, string name)

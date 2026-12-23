@@ -539,6 +539,106 @@ internal sealed partial class SmokeTest
         player.SetSpeed(0.5);
         player.AdjustOffset(33);
 
+        // ── 5-8. 영상 자리 고정 · 배속/오프셋 조절 창 (D-12) ─────────────
+        Emit("");
+        Emit("5-8. 영상 자리 고정 · 조절 창 (D-12)");
+        Check(window.FloatingTitle is { IsVisible: true } title && Math.Abs(title.Top) < 2 && AsksNotToActivate(title),
+              "전체화면 일시정지: 제목 줄도 위쪽에 뜨고 활성화되지 않음");
+        player.TogglePlay();
+        await WaitUntil(() => player.IsPlaying && window.FloatingTitle is { IsVisible: false });
+        Check(window.OwnedWindows.Cast<Window>().All(w => !w.IsVisible), "전체화면 재생 중: 영상 위에 뜬 창이 하나도 없음");
+        await Press(Key.Escape);
+        await WaitUntil(() => !player.IsPlaying);
+
+        await PressButton(presetButton);
+        var offsetPopup = window.PlayerScreen.OffsetPopupControl;
+        var speedPopup = window.PlayerScreen.SpeedPopupControl;
+        Check(offsetPopup.IsOpen, "전체화면: 오프셋 값을 누르면 조절 창이 열림");
+        player.TogglePlay();
+        await WaitUntil(() => player.IsPlaying);
+        Check(!offsetPopup.IsOpen, "재생을 시작하면 조절 창이 닫힘");
+        await Press(Key.Escape);
+        await WaitUntil(() => !player.IsPlaying);
+
+        await Press(Key.F11);
+        await Task.Delay(700);
+        Rect VideoArea()
+        {
+            window.UpdateLayout();
+            return window.Surface.TransformToAncestor(window).TransformBounds(new Rect(window.Surface.RenderSize));
+        }
+
+        bool FitsClient() => Math.Abs(window.ContentSize.Width - window.ClientSize.Width) < 1.5
+                             && Math.Abs(window.ContentSize.Height - window.ClientSize.Height) < 1.5
+                             && Math.Abs(window.ContentOrigin.X) < 0.5 && Math.Abs(window.ContentOrigin.Y) < 0.5;
+        Check(FitsClient(), "내용이 창 안쪽 크기와 같음 (가장자리가 잘리지 않음)", $"({window.ContentOrigin}) {window.ContentSize} / {window.ClientSize}");
+        var videoArea = VideoArea();
+        Check(Math.Abs(videoArea.Width / videoArea.Height - 16.0 / 9) < 0.01 && videoArea.Width > window.ActualWidth - 24,
+              "기본 창 크기에서 영상이 창 너비를 꽉 채움 (16:9)", $"{videoArea.Width:0}×{videoArea.Height:0} · 창 {window.ActualWidth:0}×{window.ActualHeight:0}");
+
+        var speedValue = buttons.First(b => b.Name == "SpeedValueButton");
+        await PressButton(speedValue);
+        Check(speedPopup.IsOpen, "창 모드: 배속 값을 누르면 조절 창이 열림");
+        await PressButton(presetButton);
+        Check(offsetPopup.IsOpen && !speedPopup.IsOpen, "다른 조절 창을 열면 먼저 것은 닫힘");
+        await Task.Delay(200);
+        CaptureElement((FrameworkElement)offsetPopup.Child, "m3-popup-offset.png");
+
+        player.TogglePlay();
+        await WaitUntil(() => player.IsPlaying);
+        Check(VideoArea() == videoArea, "재생해도 영상 자리 그대로", $"{VideoArea()}");
+        await PressButton(speedValue);
+        await Task.Delay(200);
+        Check(speedPopup.IsOpen, "창 모드 재생 중에도 조절 창을 열 수 있음");
+        var doubled = Descendants<System.Windows.Controls.Button>(speedPopup.Child).First(b => b.CommandParameter is 2.0);
+        CaptureElement((FrameworkElement)speedPopup.Child, "m3-popup-speed.png");
+        await PressButton(doubled);
+        doubled.Focus();
+        Check(engine.Speed == 2.0 && player.IsPlaying && window.IsActive && Keyboard.FocusedElement == window,
+              "조절 창의 버튼 → 배속 2.0, 재생 · 포커스는 그대로", $"{engine.Speed} · 포커스 {Keyboard.FocusedElement?.GetType().Name}");
+
+        shell.Notice = "검증용 알림 한 줄\n둘째 줄";
+        Check(VideoArea() == videoArea, "재생 중 알림이 떠도 영상 자리 그대로");
+        Capture(window, "m3-player-notice.png");
+        shell.Notice = null;
+        await Task.Delay(100);
+        Check(player.KeyHints[0].Keys[0] == "ESC" && player.KeyHints.Count == 6, "재생 중 안내: ESC 가 맨 앞, 듣는 키만",
+              string.Join(" · ", player.KeyHints.Select(h => string.Join("/", h.Keys))));
+        Capture(window, "m3-player-playing.png");
+        await Press(Key.Escape);
+        await WaitUntil(() => !player.IsPlaying);
+        Check(VideoArea() == videoArea && speedPopup.IsOpen, "ESC 는 일시정지만 (조절 창을 닫지 않음, D-3)");
+        window.PlayerScreen.ClosePopups();
+
+        // 좁은 창에서도 버튼이 모두 남아 있고 겹치지 않는다
+        var (fullWidth, fullHeight) = (window.Width, window.Height);
+        (window.Width, window.Height) = (window.MinWidth, window.MinHeight);
+        await Task.Delay(300);
+        window.UpdateLayout();
+        // 북마크 버튼은 전체화면을 오가면 새로 만들어지므로 다시 모은다
+        var smallButtons = Descendants<System.Windows.Controls.Button>(bar).ToList();
+        var spots = smallButtons.Where(b => b.IsVisible)
+            .Select(b => b.TransformToAncestor(bar).TransformBounds(new Rect(b.RenderSize))).OrderBy(r => r.X).ToList();
+        Check(spots.Count == buttons.Count && smallButtons.Count == buttons.Count && spots[0].X >= 0 && spots[^1].Right <= bar.ActualWidth
+              && spots.Zip(spots.Skip(1)).All(p => p.First.Right <= p.Second.X + 0.5),
+              "가장 작은 창: 버튼이 모두 보이고 겹치거나 잘리지 않음", $"{spots.Count}/{buttons.Count}개 · {spots[0].X:0}~{spots[^1].Right:0} / {bar.ActualWidth:0} · 겹침 {string.Join(" ", spots.Zip(spots.Skip(1)).Where(q => q.First.Right > q.Second.X + 0.5).Select(q => $"{q.First}|{q.Second}"))}");
+        Capture(window, "m3-player-small.png");
+        CheckTitleBarOnScreen("가장 작은 창", "m3-screen-small.png");
+        window.WindowState = WindowState.Maximized;
+        await Task.Delay(400);
+        Check(window.ContentSize.Width <= window.ClientSize.Width + 0.5 && window.ContentSize.Height <= SystemParameters.WorkArea.Height + 0.5
+              && window.ContentSize.Width > SystemParameters.WorkArea.Width - 2,
+              "최대화: 내용이 작업 영역 안에 꼭 맞음", $"{window.ContentSize} / {SystemParameters.WorkArea.Size}");
+        CheckTitleBarOnScreen("최대화", "m3-screen-maximized.png");
+        window.WindowState = WindowState.Normal;
+        (window.Width, window.Height) = (fullWidth, fullHeight);
+        await Task.Delay(300);
+        CheckTitleBarOnScreen("작게 줄였다가 되돌린 뒤", "m3-screen-player.png");
+
+        await Press(Key.F11);
+        await Task.Delay(700);
+        player.SetSpeed(0.5);
+
         // ── 6. 라이브러리 복귀 ──────────────────────────────────────────
         Emit("");
         Emit("6. 라이브러리 복귀 · 최근 목록 (FR-511 / FR-102)");
@@ -551,12 +651,15 @@ internal sealed partial class SmokeTest
               "전체화면에서 복귀하면 창 모드로", $"{window.WindowStyle}");
         var recent = shell.Library.Videos.FirstOrDefault();
         Check(shell.Library.Videos.Count == 1, "목록 1건", $"{shell.Library.Videos.Count}");
-        Check(recent?.BookmarkText == "🔖2", "북마크 2개 표시", recent?.BookmarkText ?? "");
-        Check(recent?.OffsetText == "⏱+33 ms", "오프셋 표시", recent?.OffsetText ?? "");
-        Check(recent?.SpeedText == "0.5x", "배속 표시", recent?.SpeedText ?? "");
+        Check(recent?.BookmarkText == "북마크 2", "북마크 2개 표시", recent?.BookmarkText ?? "");
+        Check(recent?.OffsetText == "+33 ms", "오프셋 표시", recent?.OffsetText ?? "");
+        Check(recent?.SpeedText == "0.50×", "배속 표시", recent?.SpeedText ?? "");
         Check(recent?.HasThumbnail == true, "떠날 때의 프레임이 썸네일로 저장됨");
+        Check(shell.Library.Hero?.VideoId == recent?.VideoId && shell.Library.Hero?.PositionText.Contains('/') == true,
+              "마지막에 본 영상이 맨 위에 크게 뜸", shell.Library.Hero?.PositionText ?? "");
         await Task.Delay(300);
         Capture(window, "m1-library.png");
+        CheckTitleBarOnScreen("라이브러리", "m3-screen-library.png");
 
         // ── 7. 복원 ─────────────────────────────────────────────────────
         Emit("");

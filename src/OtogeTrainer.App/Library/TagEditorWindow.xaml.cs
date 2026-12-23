@@ -10,6 +10,7 @@ public partial class TagEditorWindow : Window
     public TagEditorWindow(string videoTitle, IReadOnlyList<string> current, IReadOnlyList<string> existing)
     {
         InitializeComponent();
+        WindowTheme.UseDark(this);
 
         VideoTitle.Text = videoTitle;
         TagsBox.Text = current.Count == 0 ? "" : string.Join(", ", current) + ", ";

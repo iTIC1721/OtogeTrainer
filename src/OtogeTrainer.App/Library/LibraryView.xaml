@@ -2,136 +2,138 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="clr-namespace:OtogeTrainer.App"
+             xmlns:c="clr-namespace:OtogeTrainer.App.Controls"
              xmlns:lib="clr-namespace:OtogeTrainer.App.Library">
 
     <UserControl.Resources>
         <app:HasValueToVisibilityConverter x:Key="HasValue" />
         <app:InverseBoolToVisibilityConverter x:Key="InverseBool" />
+        <app:NonZeroToVisibilityConverter x:Key="NonZero" />
         <app:ProgressWidthConverter x:Key="ProgressWidth" />
+        <CollectionViewSource x:Key="DirectorySource" Source="{Binding Directories}" />
 
-        <!-- 영상 카드 (UI-BLUEPRINT §3) -->
+        <!-- 카드 · 큰 영상이 함께 쓰는 우클릭 메뉴. 대상 요소의 DataContext 가 영상, Tag 가 라이브러리다 -->
+        <ContextMenu x:Key="VideoMenu" x:Shared="False" DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+            <MenuItem Header="디렉토리로 이동…"
+                      Command="{Binding MoveVideoToCommand}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <MenuItem Header="태그 편집…"
+                      Command="{Binding EditTagsCommand}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <Separator />
+            <MenuItem Header="목록에서 제거…"
+                      Command="{Binding RemoveVideoCommand}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        </ContextMenu>
+
+        <!-- 배경도 테두리도 없는 버튼. 카드 모양은 내용이 정한다 -->
+        <Style x:Key="BareButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Fg0}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent"><ContentPresenter /></Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ── 영상 카드 ── -->
         <DataTemplate x:Key="VideoCard" DataType="{x:Type lib:VideoCardItem}">
-            <Button x:Name="CardButton" Margin="0,0,16,16" Padding="0" Width="256"
-                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
-                    Background="{StaticResource Bg1}" BorderBrush="{StaticResource Bg1}"
+            <Button x:Name="CardButton" Style="{StaticResource BareButton}" VerticalAlignment="Top"
                     Click="OnVideoCardClick"
                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    ToolTip="{Binding Path}"
+                    ToolTip="{Binding Path}" ToolTipService.InitialShowDelay="900"
+                    ContextMenu="{StaticResource VideoMenu}"
                     PreviewMouseLeftButtonDown="OnDragSourceDown" PreviewMouseMove="OnDragSourceMove">
-                <Button.ContextMenu>
-                    <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-                        <MenuItem Header="디렉토리로 이동…"
-                                  Command="{Binding MoveVideoToCommand}"
-                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                        <MenuItem Header="태그 편집…"
-                                  Command="{Binding EditTagsCommand}"
-                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                        <Separator />
-                        <MenuItem Header="목록에서 제거…"
-                                  Command="{Binding RemoveVideoCommand}"
-                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                    </ContextMenu>
-                </Button.ContextMenu>
-                <StackPanel x:Name="Card">
-                    <!-- 썸네일 16:9 -->
-                    <Grid Height="144" ClipToBounds="True">
-                        <Border Background="{StaticResource Bg2}" CornerRadius="5,5,0,0">
-                            <TextBlock Text="🎞" FontSize="36" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Foreground="{StaticResource Fg2}" />
-                        </Border>
-                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"
-                               Visibility="{Binding HasThumbnail, Converter={StaticResource BoolToVisibility}}" />
+                <StackPanel>
+                    <Grid>
+                        <c:ThumbnailBox x:Name="Thumb">
+                            <Grid Background="{StaticResource Bg2}">
+                                <c:Icon Kind="film" Width="34" Height="34" Foreground="#40FFFFFF"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
 
-                        <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6"
-                                Background="#CC0E0F12" CornerRadius="3" Padding="6,2"
-                                Visibility="{Binding DurationText, Converter={StaticResource HasValue}}">
-                            <TextBlock Text="{Binding DurationText}" Style="{StaticResource MonoText}" FontSize="11" />
-                        </Border>
+                                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8,8,8,10"
+                                        Background="#B3000000" CornerRadius="5" Padding="6,1,6,2"
+                                        Visibility="{Binding DurationText, Converter={StaticResource HasValue}}">
+                                    <TextBlock Text="{Binding DurationText}" Style="{StaticResource Number}" FontSize="12" FontWeight="SemiBold" />
+                                </Border>
 
-                        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6"
-                                Background="#CCFF5C5C" CornerRadius="3" Padding="6,2"
-                                Visibility="{Binding IsMissing, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="⚠ 파일 없음" FontSize="11" Foreground="#0E0F12" FontWeight="SemiBold" />
-                        </Border>
+                                <!-- 진행률 -->
+                                <Grid x:Name="ProgressTrack" Height="4" VerticalAlignment="Bottom">
+                                    <Border HorizontalAlignment="Left" Background="{StaticResource Fg0}">
+                                        <Border.Width>
+                                            <MultiBinding Converter="{StaticResource ProgressWidth}">
+                                                <Binding Path="Progress" />
+                                                <Binding Path="ActualWidth" ElementName="ProgressTrack" />
+                                            </MultiBinding>
+                                        </Border.Width>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                        </c:ThumbnailBox>
+
+                        <Border x:Name="Outline" Margin="-3" CornerRadius="15" BorderThickness="2" BorderBrush="Transparent" IsHitTestVisible="False" />
 
                         <!-- 여러 개 고르기 (D-11). 카드에 마우스를 올리거나 하나라도 고르면 보인다 -->
-                        <Button x:Name="SelectBox" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6"
-                                Width="32" Padding="0" IsTabStop="False" Visibility="Hidden"
-                                Background="#CC0E0F12" BorderBrush="{StaticResource Fg1}"
+                        <Button x:Name="SelectBox" Style="{StaticResource BareButton}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4"
+                                Width="32" Height="32" IsTabStop="False" Visibility="Hidden"
                                 Click="OnSelectBoxClick" ToolTip="고르기 (Ctrl+클릭 · Shift+클릭은 여기까지)">
-                            <TextBlock x:Name="SelectMark" Text="✓" FontSize="15" FontWeight="Bold"
-                                       Foreground="#0E0F12" Visibility="Hidden" />
+                            <Border x:Name="SelectCircle" Width="24" Height="24" CornerRadius="12" Background="#80000000"
+                                    BorderBrush="{StaticResource Fg0}" BorderThickness="2">
+                                <c:Icon x:Name="SelectMark" Kind="check" Width="14" Height="14" Foreground="{StaticResource Bg0}" Visibility="Hidden" />
+                            </Border>
                         </Button>
                     </Grid>
 
-                    <!-- 진행률 -->
-                    <Grid x:Name="ProgressTrack" Height="3" Background="{StaticResource Bg3}">
-                        <Border HorizontalAlignment="Left" Background="{StaticResource Accent}">
-                            <Border.Width>
-                                <MultiBinding Converter="{StaticResource ProgressWidth}">
-                                    <Binding Path="Progress" />
-                                    <Binding Path="ActualWidth" ElementName="ProgressTrack" />
-                                </MultiBinding>
-                            </Border.Width>
-                        </Border>
-                    </Grid>
-
-                    <StackPanel Margin="12,10,12,12">
-                        <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
-                                   TextTrimming="CharacterEllipsis" />
-                        <DockPanel Margin="0,6,0,0">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding ProgressText}" Style="{StaticResource Caption}" />
-                            <TextBlock Text="{Binding LastPlayedText}" Style="{StaticResource Caption}" />
-                        </DockPanel>
-                        <WrapPanel Margin="0,6,0,0">
-                            <TextBlock Text="{Binding BookmarkText}" Style="{StaticResource Caption}" Margin="0,0,10,0"
-                                       Foreground="{StaticResource Bookmark}"
-                                       Visibility="{Binding BookmarkText, Converter={StaticResource HasValue}}" />
-                            <TextBlock Text="{Binding OffsetText}" Style="{StaticResource Caption}" Margin="0,0,10,0"
-                                       Foreground="{StaticResource Warn}"
-                                       Visibility="{Binding OffsetText, Converter={StaticResource HasValue}}" />
-                            <TextBlock Text="{Binding SpeedText}" Style="{StaticResource Caption}"
-                                       Visibility="{Binding SpeedText, Converter={StaticResource HasValue}}" />
-                        </WrapPanel>
-                        <TextBlock Text="{Binding TagsText}" Style="{StaticResource Caption}" Margin="0,6,0,0"
-                                   Foreground="{StaticResource Accent}" TextTrimming="CharacterEllipsis"
-                                   Visibility="{Binding TagsText, Converter={StaticResource HasValue}}" />
-                        <TextBlock Text="{Binding LocationText, StringFormat='📁 {0}'}" Style="{StaticResource Caption}" Margin="0,6,0,0"
-                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding LocationText}"
-                                   Visibility="{Binding LocationText, Converter={StaticResource HasValue}}" />
-                    </StackPanel>
+                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="Meta" Text="{Binding MetaText}" FontSize="12.5" Foreground="{StaticResource Fg1}" Margin="0,3,0,0"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding TagsText}" FontSize="12.5" Foreground="{StaticResource Fg1}" Margin="0,3,0,0"
+                               TextTrimming="CharacterEllipsis" Visibility="{Binding TagsText, Converter={StaticResource HasValue}}" />
+                    <!-- 검색 결과에서만: 어느 디렉토리에 있는가 -->
+                    <DockPanel Margin="0,4,0,0" ToolTip="{Binding LocationText}"
+                               Visibility="{Binding LocationText, Converter={StaticResource HasValue}}">
+                        <c:Icon Kind="folder" Width="13" Height="13" Foreground="{StaticResource Fg2}" Margin="0,0,5,0" />
+                        <TextBlock Text="{Binding LocationText}" FontSize="12.5" Foreground="{StaticResource Fg1}" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
                 </StackPanel>
             </Button>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsMissing}" Value="True">
-                    <Setter TargetName="Card" Property="Opacity" Value="0.55" />
+                    <Setter TargetName="Thumb" Property="Opacity" Value="0.45" />
+                    <Setter TargetName="Meta" Property="Foreground" Value="{StaticResource Danger}" />
                 </DataTrigger>
                 <Trigger SourceName="CardButton" Property="IsMouseOver" Value="True">
                     <Setter TargetName="SelectBox" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="Outline" Property="BorderBrush" Value="#B0FFFFFF" />
                 </Trigger>
                 <DataTrigger Binding="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
                     <Setter TargetName="SelectBox" Property="Visibility" Value="Visible" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                    <Setter TargetName="CardButton" Property="BorderBrush" Value="{StaticResource Accent}" />
-                    <Setter TargetName="SelectBox" Property="Background" Value="{StaticResource Accent}" />
-                    <Setter TargetName="SelectBox" Property="BorderBrush" Value="{StaticResource Accent}" />
+                    <Setter TargetName="Outline" Property="BorderBrush" Value="{StaticResource Fg0}" />
+                    <Setter TargetName="Outline" Property="BorderThickness" Value="3" />
+                    <Setter TargetName="SelectCircle" Property="Background" Value="{StaticResource Fg0}" />
                     <Setter TargetName="SelectMark" Property="Visibility" Value="Visible" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- 디렉토리 카드 (D-10). 누르면 들어가고, 영상 · 디렉토리 카드를 끌어다 놓으면 옮긴다 -->
-        <DataTemplate x:Key="DirectoryCard" DataType="{x:Type lib:DirectoryCardItem}">
-            <Button Margin="0,0,16,16" Padding="14,10" Width="256" MinHeight="58"
-                    HorizontalContentAlignment="Stretch"
-                    Background="{StaticResource Bg1}"
+        <!-- ── 디렉토리 (D-10). 누르면 들어가고, 영상 · 디렉토리 카드를 끌어다 놓으면 옮긴다 ── -->
+        <DataTemplate DataType="{x:Type lib:DirectoryCardItem}">
+            <Button Height="56" Margin="-2" Padding="16,0" HorizontalContentAlignment="Stretch"
+                    c:Ui.Radius="12" BorderThickness="2"
                     Command="{Binding DataContext.OpenDirectoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding}"
                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     AllowDrop="True" DragOver="OnDropTargetDragOver" DragLeave="OnDropTargetDragLeave" Drop="OnDropTargetDrop"
                     PreviewMouseLeftButtonDown="OnDragSourceDown" PreviewMouseMove="OnDragSourceMove"
-                    ToolTip="누르면 열기 · 카드를 끌어다 놓으면 이 안으로 이동 · 우클릭 메뉴">
+                    ToolTip="{Binding CountText}" ToolTipService.InitialShowDelay="900">
                 <Button.ContextMenu>
                     <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
                         <MenuItem Header="이름 바꾸기…"
@@ -150,82 +152,267 @@
                     </ContextMenu>
                 </Button.ContextMenu>
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Left" Text="📁" FontSize="22" VerticalAlignment="Center" Margin="0,0,12,0" />
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" Margin="0,3,0,0" HorizontalAlignment="Left" />
-                    </StackPanel>
+                    <c:Icon DockPanel.Dock="Left" Kind="folder" Width="18" Height="18" Foreground="{StaticResource Fg1}" Margin="0,0,12,0" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding VideoCount}" Style="{StaticResource Number}" Foreground="{StaticResource Fg1}"
+                               FontWeight="Medium" Margin="10,0,0,0" />
+                    <TextBlock Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                 </DockPanel>
             </Button>
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid Margin="32,24,32,0">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <Grid>
+        <!-- ── 스크롤되는 부분: 큰 영상 · 디렉토리 · 카드 ─────────────────── -->
+        <ScrollViewer x:Name="ListScroll" Style="{StaticResource OverlayScroll}" Background="Transparent"
+                      ScrollChanged="OnListScrollChanged"
+                      Visibility="{Binding IsEmpty, Converter={StaticResource InverseBool}}">
+            <ScrollViewer.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="새 디렉토리…" Command="{Binding CreateDirectoryCommand}" />
+                </ContextMenu>
+            </ScrollViewer.ContextMenu>
+            <Grid>
+                <!-- 마지막에 본 영상 -->
+                <Grid VerticalAlignment="Top" Height="424" ClipToBounds="True"
+                      Visibility="{Binding Hero, Converter={StaticResource HasValue}}">
+                    <Border Background="{DynamicResource Tint}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="3*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="1">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding Hero.Thumbnail}" Stretch="UniformToFill" />
+                            </Border.Background>
+                            <Border.OpacityMask>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Offset="0" Color="#00000000" />
+                                    <GradientStop Offset="0.46" Color="#FF000000" />
+                                </LinearGradientBrush>
+                            </Border.OpacityMask>
+                        </Border>
+                    </Grid>
+                    <Border>
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#D90B0B0D" />
+                                <GradientStop Offset="0.24" Color="#000B0B0D" />
+                                <GradientStop Offset="0.6" Color="#000B0B0D" />
+                                <GradientStop Offset="1" Color="#FF0B0B0D" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
 
-        <!-- 머리 -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,20">
-            <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Padding="16,8"
-                    Content="📂  영상 열기  (Ctrl+O)"
-                    Command="{Binding DataContext.OpenFileDialogCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="⚙  설정" Margin="0,0,8,0"
-                    Command="{Binding DataContext.OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                    ToolTip="재생 중 동작 키 바꾸기" />
-            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Margin="0,0,4,0"
-                    Content="📁  새 디렉토리" Command="{Binding CreateDirectoryCommand}"
-                    ToolTip="지금 위치에 디렉토리를 만듭니다 — 앱 안에서만 쓰는 분류이고, 실제 파일은 옮기지 않습니다" />
-            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Margin="0,0,4,0"
-                    Command="{Binding ManageFoldersCommand}"
-                    ToolTip="녹화 영상이 저장되는 폴더를 등록하면 새 영상을 자동으로 올립니다">
-                <TextBlock>
-                    <Run Text="💾  녹화 폴더" />
-                    <Run Text="{Binding FolderCount, Mode=OneWay}" Foreground="{StaticResource Fg1}" />
-                </TextBlock>
-            </Button>
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="OtogeTrainer" FontSize="22" FontWeight="Bold" />
-                <TextBlock Text="플레이 영상 복기" Style="{StaticResource Caption}" FontSize="13" Margin="12,6,0,0" />
-            </StackPanel>
-        </DockPanel>
-
-        <!-- 검색 · 정렬 (FR-106) -->
-        <DockPanel Grid.Row="1" Margin="0,0,0,10"
-                   Visibility="{Binding IsEmpty, Converter={StaticResource InverseBool}}">
-            <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Sorts}" Focusable="False" VerticalAlignment="Center">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type lib:SortOption}">
-                        <Button x:Name="SortButton" Style="{StaticResource Chip}" Margin="6,0,0,0"
-                                Command="{Binding DataContext.SelectSortCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}">
-                            <TextBlock x:Name="SortText" Text="{Binding Label}" />
+                    <StackPanel DataContext="{Binding Hero}" Margin="40,96,0,0" Width="500" HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <TextBlock Text="{Binding Title}" FontSize="34" FontWeight="Bold" LineHeight="41" MaxHeight="82"
+                                   LineStackingStrategy="BlockLineHeight"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0" TextElement.FontSize="15" TextElement.Foreground="#C8FFFFFF">
+                            <TextBlock Text="{Binding PositionText}" Style="{StaticResource Number}" Margin="0,0,18,0" />
+                            <TextBlock Text="{Binding SpeedText}" Style="{StaticResource Number}" Margin="0,0,18,0"
+                                       Visibility="{Binding SpeedText, Converter={StaticResource HasValue}}" />
+                            <TextBlock Text="{Binding OffsetText}" Style="{StaticResource Number}" Margin="0,0,18,0"
+                                       Visibility="{Binding OffsetText, Converter={StaticResource HasValue}}" />
+                            <TextBlock Text="{Binding BookmarkText}" Visibility="{Binding BookmarkText, Converter={StaticResource HasValue}}" />
+                        </StackPanel>
+                        <Grid x:Name="HeroProgress" Width="330" Height="4" HorizontalAlignment="Left" Margin="0,18,0,0">
+                            <Border Background="#40FFFFFF" CornerRadius="2" />
+                            <Border HorizontalAlignment="Left" Background="{DynamicResource Accent}" CornerRadius="2">
+                                <Border.Width>
+                                    <MultiBinding Converter="{StaticResource ProgressWidth}">
+                                        <Binding Path="Progress" />
+                                        <Binding Path="ActualWidth" ElementName="HeroProgress" />
+                                    </MultiBinding>
+                                </Border.Width>
+                            </Border>
+                        </Grid>
+                        <Button x:Name="HeroButton" Style="{StaticResource PrimaryButton}" Height="46" Padding="20,0,24,0" FontSize="15" c:Ui.Radius="23"
+                                HorizontalAlignment="Left" Margin="0,22,0,0" Click="OnHeroClick"
+                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                ContextMenu="{StaticResource VideoMenu}"
+                                ToolTip="지난번 위치 · 배속 · 오프셋 · 북마크 그대로 엽니다">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Kind="play" Width="16" Height="16" Margin="0,0,10,0" />
+                                <TextBlock Text="이어서 보기" VerticalAlignment="Center" />
+                            </StackPanel>
                         </Button>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                <Setter TargetName="SortButton" Property="BorderBrush" Value="{StaticResource Accent}" />
-                                <Setter TargetName="SortText" Property="Foreground" Value="{StaticResource Accent}" />
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                    </StackPanel>
+                </Grid>
 
-            <Grid Width="340" HorizontalAlignment="Left">
-                <TextBox x:Name="SearchBox" Padding="30,6,8,6"
+                <StackPanel x:Name="ListBody">
+                    <!-- 디렉토리 줄. 끝에 "새 디렉토리" 가 붙는다. 검색 중에는 없다 -->
+                    <ItemsControl x:Name="DirectoryList" Focusable="False" Margin="0,0,0,24"
+                                  Visibility="{Binding IsFiltered, Converter={StaticResource InverseBool}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><c:AdaptiveGrid /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemsSource>
+                            <CompositeCollection>
+                                <CollectionContainer Collection="{Binding Source={StaticResource DirectorySource}}" />
+                                <Button x:Name="NewDirectoryButton" Style="{StaticResource GhostButton}" Height="52" Padding="16,0" c:Ui.Radius="12"
+                                        HorizontalContentAlignment="Left" Foreground="{StaticResource Fg1}" Click="OnNewDirectoryClick"
+                                        ToolTip="지금 위치에 디렉토리를 만듭니다 — 앱 안에서만 쓰는 분류이고, 실제 파일은 옮기지 않습니다">
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:Icon Kind="plus" Width="18" Height="18" Margin="0,0,12,0" />
+                                        <TextBlock Text="새 디렉토리" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </CompositeCollection>
+                        </ItemsControl.ItemsSource>
+                    </ItemsControl>
+
+                    <ItemsControl ItemsSource="{Binding Videos}" ItemTemplate="{StaticResource VideoCard}" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><c:AdaptiveGrid RowGap="24" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <TextBlock Style="{StaticResource Caption}" FontSize="14" LineHeight="22" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,40,0,0"
+                               Text="비어 있는 디렉토리입니다.&#x0a;영상 카드를 끌어다 위의 경로에 놓거나, 영상 카드 우클릭 → 디렉토리로 이동으로 넣으세요."
+                               Visibility="{Binding IsDirectoryEmpty, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Text="조건에 맞는 영상이 없습니다." Style="{StaticResource Caption}" FontSize="14"
+                               HorizontalAlignment="Center" Margin="0,40,0,0"
+                               Visibility="{Binding HasNoResults, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- ── 목록 머리: 경로 · 태그 · 정렬. 내리면 제목 줄 밑에 붙는다 ───── -->
+        <Grid x:Name="Header" VerticalAlignment="Top" Visibility="{Binding IsEmpty, Converter={StaticResource InverseBool}}">
+            <Grid.RenderTransform><TranslateTransform x:Name="HeaderPosition" /></Grid.RenderTransform>
+            <Border x:Name="HeaderBackground" Background="{StaticResource Bg0}" IsHitTestVisible="False" Margin="0,0,12,0" />
+            <StackPanel Margin="40,4,40,8">
+                <DockPanel>
+                    <!-- 정렬 (FR-106) -->
+                    <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Sorts}" Focusable="False" VerticalAlignment="Top" Margin="16,0,-8,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type lib:SortOption}">
+                                <Button x:Name="SortButton" Style="{StaticResource GhostButton}" Padding="8,0" MinHeight="32" FontSize="13" FontWeight="Medium"
+                                        Foreground="{StaticResource Fg1}" Content="{Binding Label}"
+                                        Command="{Binding DataContext.SelectSortCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}" />
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                        <Setter TargetName="SortButton" Property="Foreground" Value="{StaticResource Fg0}" />
+                                        <Setter TargetName="SortButton" Property="FontWeight" Value="Bold" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- 경로 (D-10). 조각을 누르면 그 위치로, 카드를 끌어다 놓으면 그 위치로 이동 -->
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Top" Margin="-8,0,14,0">
+                        <Button Style="{StaticResource GhostButton}" Padding="0" Width="32" MinHeight="32" Command="{Binding GoUpCommand}"
+                                ToolTip="위로 (Backspace)"
+                                Visibility="{Binding CanGoUp, Converter={StaticResource BoolToVisibility}}">
+                            <c:Icon Kind="up" Width="16" Height="16" />
+                        </Button>
+                        <ItemsControl ItemsSource="{Binding Breadcrumbs}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type lib:BreadcrumbItem}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="Separator" Text="/" Foreground="{StaticResource Fg2}" FontSize="16" VerticalAlignment="Center" />
+                                        <Button x:Name="Crumb" Style="{StaticResource GhostButton}" Padding="8,0" MinHeight="32" BorderThickness="2"
+                                                Foreground="{StaticResource Fg1}" FontSize="18"
+                                                Command="{Binding DataContext.NavigateToCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                AllowDrop="True" DragOver="OnDropTargetDragOver" DragLeave="OnDropTargetDragLeave" Drop="OnDropTargetDrop">
+                                            <TextBlock Text="{Binding Name}" MaxWidth="260" TextTrimming="CharacterEllipsis" />
+                                        </Button>
+                                    </StackPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Id}" Value="{x:Null}">
+                                            <Setter TargetName="Separator" Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                            <Setter TargetName="Crumb" Property="Foreground" Value="{StaticResource Fg0}" />
+                                            <Setter TargetName="Crumb" Property="FontWeight" Value="Bold" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- 태그 (FR-107). 많으면 두 줄까지만 보이고 그 안에서 스크롤된다 -->
+                    <ScrollViewer Style="{StaticResource OverlayScroll}" MaxHeight="76">
+                        <ItemsControl ItemsSource="{Binding Tags}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type lib:TagChip}">
+                                    <Button x:Name="TagButton" Style="{StaticResource Chip}" Margin="0,0,6,6" Foreground="{StaticResource Fg1}"
+                                            Content="{Binding Text}"
+                                            Command="{Binding DataContext.ToggleTagCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                            <Setter TargetName="TagButton" Property="Background" Value="{StaticResource Fg0}" />
+                                            <Setter TargetName="TagButton" Property="Foreground" Value="{StaticResource Bg0}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+
+                <DockPanel Margin="0,2,0,4" MinHeight="24">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding ScanStatus}" Style="{StaticResource Caption}"
+                               TextTrimming="CharacterEllipsis" MaxWidth="620" ToolTip="{Binding ScanStatus}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding ListHeader}" Style="{StaticResource Caption}" />
+                        <Button Style="{StaticResource GhostButton}" Content="검색 · 필터 해제" Margin="8,0,0,0" MinHeight="32" FontSize="13"
+                                Command="{Binding ClearFiltersCommand}"
+                                Visibility="{Binding IsFiltered, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </DockPanel>
+            </StackPanel>
+        </Grid>
+
+        <!-- ── 제목 줄: 검색 · 녹화 폴더 · 설정 · 열기. 오른쪽 여백은 창 버튼 자리 ── -->
+        <Border x:Name="BarBackground" Height="44" VerticalAlignment="Top" Background="{StaticResource Bg0}" Opacity="0" IsHitTestVisible="False" />
+        <DockPanel Height="44" VerticalAlignment="Top" Margin="40,0,150,0">
+            <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Background="{StaticResource Fill}" Margin="4,0,0,0" Content="영상 열기"
+                    Command="{Binding DataContext.OpenFileDialogCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    ToolTip="Ctrl+O · 파일을 창에 끌어다 놓아도 됩니다" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}"
+                    Command="{Binding DataContext.OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    ToolTip="재생 중 동작 키 · 오프셋 프리셋">
+                <StackPanel Orientation="Horizontal">
+                    <c:Icon Kind="settings" Width="16" Height="16" Margin="0,0,7,0" />
+                    <TextBlock Text="설정" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Command="{Binding ManageFoldersCommand}"
+                    ToolTip="녹화 영상이 저장되는 폴더를 등록하면 새 영상을 자동으로 올립니다">
+                <StackPanel Orientation="Horizontal">
+                    <c:Icon Kind="record" Width="16" Height="16" Margin="0,0,7,0" />
+                    <TextBlock Text="녹화 폴더" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding FolderCount}" Margin="5,0,0,0" VerticalAlignment="Center"
+                               Visibility="{Binding FolderCount, Converter={StaticResource NonZero}}" />
+                </StackPanel>
+            </Button>
+
+            <Grid Width="280" HorizontalAlignment="Left" VerticalAlignment="Center"
+                  Visibility="{Binding IsEmpty, Converter={StaticResource InverseBool}}">
+                <TextBox x:Name="SearchBox" Padding="34,0,12,0" MinHeight="32" Height="32" FontSize="13" c:Ui.Radius="16" Background="#26FFFFFF"
+                         WindowChrome.IsHitTestVisibleInChrome="True"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          PreviewKeyDown="OnSearchKeyDown" />
-                <TextBlock Text="🔍" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
-                           Foreground="{StaticResource Fg2}" />
-                <TextBlock Text="제목 · 태그 검색" Margin="31,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
-                           Foreground="{StaticResource Fg2}" FontSize="14">
+                <c:Icon Kind="search" Width="16" Height="16" Margin="12,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False"
+                        Foreground="#A6FFFFFF" />
+                <TextBlock Text="제목 · 태그 검색" Margin="37,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                           Foreground="#A6FFFFFF" FontSize="13">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -240,137 +427,33 @@
             </Grid>
         </DockPanel>
 
-        <!-- 태그 칩 (FR-107) · 목록 제목 -->
-        <StackPanel Grid.Row="2" Visibility="{Binding IsEmpty, Converter={StaticResource InverseBool}}">
-            <!-- 경로 (D-10). 조각을 누르면 그 위치로, 카드를 끌어다 놓으면 그 위치로 이동 -->
-            <DockPanel Margin="0,0,0,10">
-                <Button DockPanel.Dock="Left" Style="{StaticResource GhostButton}" Content="↑" Padding="8,2" MinHeight="28"
-                        Margin="0,0,6,0" Command="{Binding GoUpCommand}" ToolTip="위로 (Backspace)"
-                        Visibility="{Binding CanGoUp, Converter={StaticResource BoolToVisibility}}" />
-                <ItemsControl ItemsSource="{Binding Breadcrumbs}" Focusable="False" VerticalAlignment="Center">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type lib:BreadcrumbItem}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock x:Name="Separator" Text="›" Foreground="{StaticResource Fg2}" FontSize="15"
-                                           VerticalAlignment="Center" Margin="2,0" />
-                                <Button Style="{StaticResource GhostButton}" Padding="8,2" MinHeight="28"
-                                        Command="{Binding DataContext.NavigateToCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}"
-                                        AllowDrop="True" DragOver="OnDropTargetDragOver" DragLeave="OnDropTargetDragLeave" Drop="OnDropTargetDrop">
-                                    <TextBlock x:Name="CrumbText" Text="{Binding Name}" FontSize="15" Foreground="{StaticResource Fg1}" />
-                                </Button>
-                            </StackPanel>
-                            <DataTemplate.Triggers>
-                                <DataTrigger Binding="{Binding Id}" Value="{x:Null}">
-                                    <Setter TargetName="Separator" Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                    <Setter TargetName="CrumbText" Property="Foreground" Value="{StaticResource Fg0}" />
-                                    <Setter TargetName="CrumbText" Property="FontWeight" Value="SemiBold" />
-                                </DataTrigger>
-                            </DataTemplate.Triggers>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </DockPanel>
-
-            <ItemsControl ItemsSource="{Binding Tags}" Focusable="False">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type lib:TagChip}">
-                        <Button x:Name="TagButton" Style="{StaticResource Chip}"
-                                Command="{Binding DataContext.ToggleTagCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}">
-                            <TextBlock x:Name="TagText" Text="{Binding Text}" />
-                        </Button>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                <Setter TargetName="TagButton" Property="BorderBrush" Value="{StaticResource Accent}" />
-                                <Setter TargetName="TagText" Property="Foreground" Value="{StaticResource Accent}" />
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
-            <DockPanel Margin="0,8,0,14" MinHeight="26">
-                <TextBlock DockPanel.Dock="Right" Text="{Binding ScanStatus}" Style="{StaticResource Caption}"
-                           TextTrimming="CharacterEllipsis" MaxWidth="560" ToolTip="{Binding ScanStatus}" />
-                <TextBlock Text="{Binding ListHeader}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <!-- 고른 영상이 있을 때만 (D-11) -->
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" Margin="16,0,0,0"
-                            Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding SelectionText}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
-                               Foreground="{StaticResource Accent}" />
-                    <Button Content="디렉토리로 이동…" Margin="10,0,0,0" Padding="10,2" MinHeight="24" FontSize="12"
-                            Command="{Binding MoveSelectionCommand}" />
-                    <Button Style="{StaticResource GhostButton}" Content="모두 선택" Margin="4,0,0,0" Padding="8,2"
-                            MinHeight="24" FontSize="12" Command="{Binding SelectAllCommand}" ToolTip="지금 목록의 영상 모두 (Ctrl+A)" />
-                    <Button Style="{StaticResource GhostButton}" Content="✕ 선택 해제" Padding="8,2"
-                            MinHeight="24" FontSize="12" Command="{Binding ClearSelectionCommand}" ToolTip="ESC" />
-                </StackPanel>
-                <Button Style="{StaticResource GhostButton}" Content="✕ 검색 · 필터 해제" Margin="12,0,0,0" Padding="8,2"
-                        MinHeight="24" FontSize="12" HorizontalAlignment="Left"
-                        Command="{Binding ClearFiltersCommand}"
-                        Visibility="{Binding IsFiltered, Converter={StaticResource BoolToVisibility}}" />
-            </DockPanel>
-        </StackPanel>
-
-        <ScrollViewer x:Name="ListScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" Focusable="False" Background="Transparent"
-                      ScrollChanged="OnListScrollChanged"
-                      Visibility="{Binding IsEmpty, Converter={StaticResource InverseBool}}">
-            <ScrollViewer.ContextMenu>
-                <ContextMenu>
-                    <MenuItem Header="새 디렉토리…" Command="{Binding CreateDirectoryCommand}" />
-                </ContextMenu>
-            </ScrollViewer.ContextMenu>
-            <StackPanel>
-                <ItemsControl x:Name="DirectoryList" ItemsSource="{Binding Directories}" ItemTemplate="{StaticResource DirectoryCard}" Focusable="False">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-                <ItemsControl ItemsSource="{Binding Videos}" ItemTemplate="{StaticResource VideoCard}" Focusable="False">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-            </StackPanel>
-        </ScrollViewer>
-
-        <TextBlock Grid.Row="3" Style="{StaticResource Caption}" FontSize="14" TextAlignment="Center"
-                   HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,48,0,0" IsHitTestVisible="False"
-                   Text="비어 있는 디렉토리입니다.&#x0a;영상 카드를 끌어다 위의 경로에 놓거나, 영상 카드 우클릭 → 디렉토리로 이동으로 넣으세요."
-                   Visibility="{Binding IsDirectoryEmpty, Converter={StaticResource BoolToVisibility}}" />
-
-        <TextBlock Grid.Row="3" Text="조건에 맞는 영상이 없습니다." Style="{StaticResource Caption}" FontSize="14"
-                   HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,48,0,0"
-                   Visibility="{Binding HasNoResults, Converter={StaticResource BoolToVisibility}}" />
-
-        <!-- 첫 실행 빈 상태 -->
-        <Border Grid.Row="1" Grid.RowSpan="3" Margin="0,0,0,32" CornerRadius="10"
-                BorderBrush="{StaticResource Bg3}" BorderThickness="2"
-                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="🎞" FontSize="48" HorizontalAlignment="Center" Foreground="{StaticResource Fg2}" />
-                <TextBlock Text="영상 파일을 여기로 끌어다 놓으세요" FontSize="18" Margin="0,16,0,0"
-                           HorizontalAlignment="Center" />
-                <TextBlock Text="또는 우측 상단의 영상 열기 · 녹화 폴더를 등록하면 새 영상이 자동으로 올라옵니다"
-                           Style="{StaticResource Caption}" FontSize="13" Margin="0,8,0,0" HorizontalAlignment="Center" />
-                <TextBlock Text="{Binding ScanStatus}" Style="{StaticResource Caption}" FontSize="12" Margin="0,12,0,0"
-                           HorizontalAlignment="Center" Foreground="{StaticResource Warn}"
-                           Visibility="{Binding ScanStatus, Converter={StaticResource HasValue}}" />
+        <!-- ── 고른 영상이 있을 때만 (D-11) ─────────────────────────────────── -->
+        <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,24" Padding="20,8,8,8" CornerRadius="26"
+                Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding SelectionText}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,14,0" />
+                <Button Style="{StaticResource GhostButton}" Content="모두 선택" Command="{Binding SelectAllCommand}" ToolTip="지금 목록의 영상 모두 (Ctrl+A)" />
+                <Button Style="{StaticResource GhostButton}" Content="선택 해제" Margin="0,0,8,0" Command="{Binding ClearSelectionCommand}" ToolTip="ESC" />
+                <Button Style="{StaticResource PrimaryButton}" Content="디렉토리로 이동…" Command="{Binding MoveSelectionCommand}" />
             </StackPanel>
         </Border>
 
-        <TextBlock Grid.Row="4" Margin="0,8,0,12" Style="{StaticResource Caption}"
-                   Text="카드를 누르면 마지막 위치 · 배속 · 오프셋 · 북마크가 복원된 상태로 열립니다. 우클릭 → 디렉토리로 이동 · 태그 편집. 카드를 디렉토리나 경로로 끌어다 놓아도 옮겨집니다. Ctrl+클릭 · Shift+클릭 · Ctrl+A 로 여러 개를 골라 한꺼번에 옮길 수 있습니다. 디렉토리는 앱 안의 분류이며 실제 파일은 옮기지 않습니다." TextWrapping="Wrap" />
+        <!-- ── 첫 실행 ───────────────────────────────────────────────────────── -->
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="플레이 영상을 여기로 끌어다 놓으세요" FontSize="30" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="녹화 폴더를 등록해 두면 새로 녹화한 영상이 알아서 올라옵니다"
+                       Style="{StaticResource Caption}" FontSize="15" Margin="0,12,0,0" HorizontalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,28,0,0">
+                <Button Style="{StaticResource PrimaryButton}" Height="46" Padding="26,0" FontSize="15" c:Ui.Radius="23" Content="영상 열기"
+                        Command="{Binding DataContext.OpenFileDialogCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                <Button Height="46" Padding="24,0" FontSize="15" Margin="10,0,0,0" c:Ui.Radius="23" Content="녹화 폴더 등록"
+                        Command="{Binding ManageFoldersCommand}" />
+            </StackPanel>
+            <TextBlock Text="{Binding ScanStatus}" Style="{StaticResource Caption}" Margin="0,24,0,0" TextWrapping="Wrap"
+                       HorizontalAlignment="Center" TextAlignment="Center"
+                       Visibility="{Binding ScanStatus, Converter={StaticResource HasValue}}" />
+        </StackPanel>
     </Grid>
 </UserControl>

@@ -100,6 +100,16 @@ public static class Timecode
         return $"{(int)value.TotalHours:00}:{value.Minutes:00}:{value.Seconds:00}.{value.Milliseconds:000}";
     }
 
+    /// <summary>
+    /// 플레이어용. 1시간이 안 되는 영상에서는 시간 자리를 뺀 <c>MM:SS.mmm</c>.
+    /// <para>자릿수는 지금 위치가 아니라 <b>영상 길이</b>로 정한다 — 재생 중에 폭이 바뀌면 옆 버튼이 밀린다.</para>
+    /// </summary>
+    public static string FormatWithin(TimeSpan value, TimeSpan duration)
+    {
+        var full = Format(value);
+        return duration.TotalHours >= 1 || value.TotalHours >= 1 ? full : full[3..];
+    }
+
     /// <summary>카드용 짧은 표기. 1시간 미만이면 <c>M:SS</c>.</summary>
     public static string FormatShort(TimeSpan value)
     {

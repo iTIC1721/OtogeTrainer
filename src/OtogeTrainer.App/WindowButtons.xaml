@@ -1,0 +1,39 @@
+<UserControl x:Class="OtogeTrainer.App.WindowButtons"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:OtogeTrainer.App.Controls"
+             Focusable="False">
+    <!-- 직접 그린 제목 줄의 최소화 · 최대화 · 닫기 -->
+    <UserControl.Resources>
+        <Style x:Key="CaptionButton" TargetType="Button" BasedOn="{StaticResource BarButton}">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Cursor" Value="Arrow" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="c:Ui.Radius" Value="0" />
+        </Style>
+    </UserControl.Resources>
+    <StackPanel Orientation="Horizontal">
+        <Button Style="{StaticResource CaptionButton}" Click="OnMinimize" ToolTip="최소화" AutomationProperties.Name="최소화">
+            <c:Icon Kind="win-min" />
+        </Button>
+        <Button Style="{StaticResource CaptionButton}" Click="OnToggleMaximize" ToolTip="최대화 / 이전 크기로" AutomationProperties.Name="최대화">
+            <c:Icon>
+                <c:Icon.Style>
+                    <Style TargetType="c:Icon">
+                        <Setter Property="Kind" Value="win-max" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                                <Setter Property="Kind" Value="win-restore" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </c:Icon.Style>
+            </c:Icon>
+        </Button>
+        <Button Style="{StaticResource CaptionButton}" c:Ui.Hover="#C42B1C" Click="OnClose" ToolTip="닫기" AutomationProperties.Name="닫기">
+            <c:Icon Kind="win-close" />
+        </Button>
+    </StackPanel>
+</UserControl>

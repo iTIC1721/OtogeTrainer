@@ -3,16 +3,18 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              xmlns:app="clr-namespace:OtogeTrainer.App"
-             xmlns:player="clr-namespace:OtogeTrainer.App.Player">
+             xmlns:c="clr-namespace:OtogeTrainer.App.Controls"
+             xmlns:player="clr-namespace:OtogeTrainer.App.Player"
+             xmlns:settings="clr-namespace:OtogeTrainer.App.Settings">
 
     <!--
-      영상(HwndHost) 위에는 WPF 요소를 겹칠 수 없다(airspace). OSD 와 컨트롤은 전부
-      영상 바깥에 배치한다. UI-BLUEPRINT §4 의 오버레이 OSD 는 이 제약으로 바뀌었다.
+      영상(HwndHost) 위에는 같은 창의 WPF 요소를 겹칠 수 없다(airspace). 겹쳐 보이는 것은 모두 별도 창이다:
+      배속 · 오프셋 조절은 Popup, 전체화면의 위아래 바는 FloatingControlsWindow.
     -->
 
     <UserControl.Resources>
-        <app:HasValueToVisibilityConverter x:Key="HasValue" />
         <app:InverseBoolToVisibilityConverter x:Key="InverseBool" />
+        <player:SameNumberConverter x:Key="SameNumber" />
 
         <!-- RelayCommand<int> 는 문자열 인자를 받지 않는다. 숫자는 타입이 있는 리소스로 넘긴다. -->
         <sys:Int32 x:Key="Back">-1</sys:Int32>
@@ -22,20 +24,41 @@
         <sys:Int32 x:Key="OffsetFineDown">-1</sys:Int32>
         <sys:Int32 x:Key="OffsetFineUp">1</sys:Int32>
 
-        <Style x:Key="ControlButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Margin" Value="0,0,6,0" />
-            <Setter Property="MinWidth" Value="44" />
+        <LinearGradientBrush x:Key="FloatingShade" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Offset="0" Color="#00000000" />
+            <GradientStop Offset="0.6" Color="#E0000000" />
+            <GradientStop Offset="1" Color="#F0000000" />
+        </LinearGradientBrush>
+
+        <!-- 배속 · 오프셋 값. 누르면 세부 조절이 열리고, 열려 있는 동안 흰색으로 남는다 -->
+        <Style x:Key="ValueButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="Bold" />
         </Style>
 
-        <Style x:Key="SectionLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
-            <Setter Property="Margin" Value="0,0,8,0" />
-            <Setter Property="TextAlignment" Value="Right" />
+        <Style x:Key="PopupPanel" TargetType="Border">
+            <Setter Property="Background" Value="#F7232327" />
+            <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="15" />
+            <Setter Property="Width" Value="384" />
         </Style>
 
-        <Style x:Key="Divider" TargetType="Border">
-            <Setter Property="Width" Value="1" />
-            <Setter Property="Background" Value="{StaticResource Bg3}" />
-            <Setter Property="Margin" Value="14,4" />
+        <Style x:Key="PopupKey" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="3,0" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+
+        <Style x:Key="PopupRow" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="c:Ui.Radius" Value="8" />
         </Style>
     </UserControl.Resources>
 
@@ -46,282 +69,315 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- ── 상단 바: 복귀 · 제목 · 상태 배지 (FR-505 / FR-511) ─────────── -->
-        <!-- 전체화면에서는 상단 바를 숨긴다. 재생 상태는 영상 테두리와 하단 안내로 보인다. -->
-        <DockPanel Grid.Row="0" Margin="12,8"
-                   Visibility="{Binding DataContext.IsFullscreen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBool}}">
-            <Button DockPanel.Dock="Left" Style="{StaticResource GhostButton}" Content="◀  라이브러리"
-                    Command="{Binding BackCommand}" ToolTip="라이브러리로 돌아가기 (일시정지 중 Alt+←)" />
+        <!-- 제목 줄. 오른쪽 여백은 창 버튼(최소화 · 최대화 · 닫기) 자리 -->
+        <player:PlayerTopBar Grid.Row="0" Height="44" Margin="12,0,144,0"
+                             Visibility="{Binding DataContext.IsFullscreen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBool}}" />
 
-            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="⚙  설정" Margin="8,0,0,0"
-                    Command="{Binding DataContext.OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                    ToolTip="재생 중 동작 키 바꾸기" />
+        <!-- 영상. 테두리도 여백도 없다. 재생 상태가 바뀌어도 이 자리는 움직이지 않는다 -->
+        <Border Grid.Row="1" x:Name="VideoFrame" Background="Black" />
 
-            <Border DockPanel.Dock="Right" CornerRadius="12" Padding="12,4" VerticalAlignment="Center">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Background" Value="{StaticResource Bg2}" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsPlaying}" Value="True">
-                                <Setter Property="Background" Value="#33FFB454" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <TextBlock FontSize="12.5">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Text" Value="🔓  일시정지 · 단축키 사용" />
-                            <Setter Property="Foreground" Value="{StaticResource Fg1}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsPlaying}" Value="True">
-                                    <Setter Property="Text" Value="🔒  재생 중 · 단축키 꺼짐 — ESC 로 일시정지" />
-                                    <Setter Property="Foreground" Value="{StaticResource Warn}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsLoading}" Value="True">
-                                    <Setter Property="Text" Value="여는 중…" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </Border>
+        <!-- ── 조작부 ──────────────────────────────────────────────────────── -->
+        <!-- ★ 값이 바뀌는 버튼 · 숫자는 폭을 고정한다. 배속을 바꾸면 점프 단위 글자 수가 달라지는데
+             (5s ↔ 2.5s), 폭이 따라 변하면 옆 버튼들이 밀려 연타할 수 없다. -->
+        <Border x:Name="ControlsPanel" Grid.Row="2" Height="76" Background="{StaticResource Bg0}">
+            <Grid>
+                <StackPanel x:Name="FloatingNote" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Margin="0,38,28,0" Visibility="Collapsed">
+                    <TextBlock Text="재생하면 이 화면은 모두 사라집니다." FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Border Style="{StaticResource KeyCap}">
+                        <TextBlock Text="ESC" FontSize="12" FontWeight="SemiBold" />
+                    </Border>
+                    <TextBlock Text="를 누르면 다시 멈춥니다" FontSize="13" VerticalAlignment="Center" Margin="4,0,0,0" />
+                </StackPanel>
 
-            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Margin="12,0"
-                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-        </DockPanel>
-
-        <!-- ── 영상. 재생 중에는 테두리가 앰버로 바뀐다 (UI-BLUEPRINT §5) ──── -->
-        <Border Grid.Row="1" x:Name="VideoFrame" Background="Black">
-            <Border.Style>
-                <Style TargetType="Border">
-                    <!-- 두께를 요소 속성으로 두면 트리거가 덮어쓰지 못한다 (로컬 값이 우선) -->
-                    <Setter Property="BorderThickness" Value="2" />
-                    <Setter Property="BorderBrush" Value="{StaticResource Bg1}" />
-                    <Setter Property="Margin" Value="12,0" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsPlaying}" Value="True">
-                            <Setter Property="BorderBrush" Value="#99FFB454" />
-                        </DataTrigger>
-                        <!-- 전체화면: 영상이 화면을 꽉 채운다. 컨트롤은 떠 있는 창으로 옮겨진다 (MainWindow) -->
-                        <DataTrigger Binding="{Binding DataContext.IsFullscreen, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-                            <Setter Property="Margin" Value="0" />
-                            <Setter Property="BorderThickness" Value="0" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Border.Style>
-        </Border>
-
-        <!-- ── 컨트롤 영역 ─────────────────────────────────────────────────── -->
-        <Border x:Name="ControlsPanel" Grid.Row="2" Background="{StaticResource Bg1}" Padding="16,10,16,12">
-            <StackPanel>
-                <!-- 타임라인 (FR-202 / FR-307) -->
-                <DockPanel Margin="0,0,0,8">
-                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
-                        <TextBlock Text="{Binding PositionText}" Style="{StaticResource MonoText}" FontSize="14"
-                                   Width="108" />
-                        <TextBlock Text="{Binding FrameText}" Style="{StaticResource MonoText}" FontSize="12"
-                                   Foreground="{StaticResource Fg1}" Margin="10,2,0,0" Width="72" />
-                    </StackPanel>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding DurationText}" Style="{StaticResource MonoText}"
-                               FontSize="14" Foreground="{StaticResource Fg1}" VerticalAlignment="Center" Margin="14,0,0,0" />
-                    <!-- 마우스 처리는 코드 비하인드에서 handledEventsToo 로 건다 (PlayerView.xaml.cs 참고) -->
-                    <Slider x:Name="Timeline" Style="{StaticResource Timeline}" VerticalAlignment="Center"
+                <!-- 타임라인 (FR-202 / FR-307). 마우스 처리는 코드 비하인드에서 handledEventsToo 로 건다 -->
+                <Grid x:Name="TimelineRow" VerticalAlignment="Top" Height="18">
+                    <Slider x:Name="Timeline" Style="{StaticResource Timeline}"
                             Minimum="0" Maximum="{Binding TimelineMaximum}"
                             Value="{Binding TimelinePosition, Mode=OneWay}" />
-                </DockPanel>
+                    <player:BookmarkTicks />
+                </Grid>
 
-                <!-- 1행: 탐색 · 배속 · 화면
-                     ★ 값이 바뀌는 버튼 · 숫자는 폭을 고정한다. 배속을 바꾸면 점프 단위 글자 수가
-                       달라지는데(5s ↔ 2.5s), 폭이 따라 변하면 옆 버튼들이 밀려 연타할 수 없다.
-                       섹션마다 StackPanel 로 묶어, 창이 좁아져도 섹션 단위로만 줄바꿈된다. -->
-                <WrapPanel Margin="0,0,0,8">
+                <Grid x:Name="ButtonRow" VerticalAlignment="Top" Height="48" Margin="14,17,14,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 왼쪽: 탐색 · 시각 -->
                     <StackPanel Orientation="Horizontal">
-                        <Button Style="{StaticResource ControlButton}" Width="82" Command="{Binding JumpCommand}"
-                                CommandParameter="{StaticResource Back}"
-                                ToolTip="뒤로 점프 — 5초 × 배속 (일시정지 중 ←)">
-                            <TextBlock Text="{Binding JumpText, StringFormat='⏮ {0}'}" />
+                        <Button x:Name="JumpBackButton" Style="{StaticResource IconButton}" Width="72" Command="{Binding JumpCommand}"
+                                CommandParameter="{StaticResource Back}" ToolTip="뒤로 점프 — 5초 × 배속 (일시정지 중 ←)">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Kind="jump-back" Width="16" Height="16" />
+                                <TextBlock x:Name="JumpBackText" Text="{Binding JumpText}" Margin="5,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource ControlButton}" Width="68" Content="◀❙ 1f" Command="{Binding StepFrameCommand}"
-                                CommandParameter="{StaticResource Back}" ToolTip="한 프레임 뒤로 (일시정지 중 , 또는 Shift+←)" />
-                        <Button Style="{StaticResource ControlButton}" Width="116" Command="{Binding TogglePlayCommand}"
-                                ToolTip="재생 / 일시정지 (일시정지 중 Space)">
-                            <TextBlock>
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="▶  재생" />
+                        <Button Style="{StaticResource IconButton}" Command="{Binding StepFrameCommand}"
+                                CommandParameter="{StaticResource Back}" ToolTip="한 프레임 뒤로 (일시정지 중 , 또는 Shift+←)">
+                            <c:Icon Kind="frame-back" Width="16" Height="16" />
+                        </Button>
+                        <Button x:Name="PlayButton" Style="{StaticResource PrimaryButton}" Width="48" Height="48" Padding="0" Margin="6,0" c:Ui.Radius="24"
+                                Command="{Binding TogglePlayCommand}" ToolTip="재생 / 일시정지 (일시정지 중 Space)">
+                            <c:Icon Width="20" Height="20">
+                                <c:Icon.Style>
+                                    <Style TargetType="c:Icon">
+                                        <Setter Property="Kind" Value="play" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsPaused}" Value="False">
-                                                <Setter Property="Text" Value="❚❚  일시정지" />
+                                                <Setter Property="Kind" Value="pause" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                                </c:Icon.Style>
+                            </c:Icon>
                         </Button>
-                        <Button Style="{StaticResource ControlButton}" Width="68" Content="1f ❙▶" Command="{Binding StepFrameCommand}"
-                                CommandParameter="{StaticResource Forward}" ToolTip="한 프레임 앞으로 (일시정지 중 . 또는 Shift+→)" />
-                        <Button Style="{StaticResource ControlButton}" Width="82" Command="{Binding JumpCommand}"
-                                CommandParameter="{StaticResource Forward}"
-                                ToolTip="앞으로 점프 — 5초 × 배속 (일시정지 중 →)">
-                            <TextBlock Text="{Binding JumpText, StringFormat='{}{0} ⏭'}" />
+                        <Button Style="{StaticResource IconButton}" Command="{Binding StepFrameCommand}"
+                                CommandParameter="{StaticResource Forward}" ToolTip="한 프레임 앞으로 (일시정지 중 . 또는 Shift+→)">
+                            <c:Icon Kind="frame-forward" Width="16" Height="16" />
                         </Button>
+                        <Button x:Name="JumpForwardButton" Style="{StaticResource IconButton}" Width="72" Command="{Binding JumpCommand}"
+                                CommandParameter="{StaticResource Forward}" ToolTip="앞으로 점프 — 5초 × 배속 (일시정지 중 →)">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="JumpForwardText" Text="{Binding JumpText}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                <c:Icon Kind="jump-forward" Width="16" Height="16" />
+                            </StackPanel>
+                        </Button>
+
+                        <TextBlock x:Name="PositionLabel" Text="{Binding PositionText}" Style="{StaticResource Number}" FontSize="18" FontWeight="SemiBold"
+                                   MinWidth="98" Margin="14,0,0,0" />
+                        <StackPanel x:Name="FrameColumn" VerticalAlignment="Center" Width="78" Margin="6,0,0,0">
+                            <TextBlock Text="{Binding FrameText}" Style="{StaticResource Number}" FontSize="12" Foreground="{StaticResource Fg1}" />
+                            <TextBlock Text="{Binding DurationText}" Style="{StaticResource Number}" FontSize="12" Foreground="{StaticResource Fg1}" />
+                        </StackPanel>
                     </StackPanel>
 
-                    <StackPanel Orientation="Horizontal">
-                        <Border Style="{StaticResource Divider}" />
-                        <TextBlock Text="배속" Style="{StaticResource SectionLabel}" Width="30" />
-                        <Button Style="{StaticResource ControlButton}" Width="44" Content="−" Command="{Binding SpeedStepCommand}"
-                                CommandParameter="{StaticResource Back}" ToolTip="배속 −0.05 (↓)" />
-                        <TextBlock Text="{Binding SpeedText}" Style="{StaticResource MonoText}" FontSize="14"
-                                   VerticalAlignment="Center" Width="52" TextAlignment="Center" Margin="0,0,6,0" />
-                        <Button Style="{StaticResource ControlButton}" Width="44" Content="+" Command="{Binding SpeedStepCommand}"
-                                CommandParameter="{StaticResource Forward}" ToolTip="배속 +0.05 (↑)" />
-                        <ItemsControl ItemsSource="{Binding SpeedPresets}" Focusable="False" Margin="6,0,0,0"
-                                      ToolTip="배속 프리셋 (Ctrl+↑ / Ctrl+↓)">
+                    <!-- 오른쪽: 배속 · 오프셋 · 북마크 · 소리 · 화면 -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <Button Style="{StaticResource IconButton}" Command="{Binding SpeedStepCommand}"
+                                CommandParameter="{StaticResource Back}" ToolTip="배속 −0.05 (일시정지 중 ↓)">
+                            <c:Icon Kind="minus" Width="16" Height="16" />
+                        </Button>
+                        <Button x:Name="SpeedValueButton" Width="66" Click="OnSpeedValueClick"
+                                ToolTip="배속 프리셋 (일시정지 중 Ctrl+↑ / Ctrl+↓)">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource ValueButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOpen, ElementName=SpeedPopup}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource Fg0}" />
+                                            <Setter Property="Foreground" Value="{StaticResource Bg0}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <TextBlock Text="{Binding SpeedText}" Style="{StaticResource Number}" />
+                        </Button>
+                        <Button Style="{StaticResource IconButton}" Command="{Binding SpeedStepCommand}"
+                                CommandParameter="{StaticResource Forward}" ToolTip="배속 +0.05 (일시정지 중 ↑)">
+                            <c:Icon Kind="plus" Width="16" Height="16" />
+                        </Button>
+
+                        <Button x:Name="OffsetPresetButton" Width="88" Margin="8,0,0,0" Click="OnOffsetValueClick"
+                                ToolTip="오프셋 — 영상과 소리의 어긋남을 맞춥니다 (일시정지 중 [ ] ±5ms · Ctrl 과 함께 ±1ms)">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource ValueButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOpen, ElementName=OffsetPopup}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource Fg0}" />
+                                            <Setter Property="Foreground" Value="{StaticResource Bg0}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <TextBlock Text="{Binding OffsetText}" Style="{StaticResource Number}" />
+                        </Button>
+
+                        <ItemsControl x:Name="SlotList" ItemsSource="{Binding Slots}" Focusable="False" VerticalAlignment="Center" Margin="10,0,0,0">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button Margin="0,0,4,0" Padding="0" Width="44"
-                                            Content="{Binding}" ContentStringFormat="0.0#"
-                                            Command="{Binding DataContext.SetSpeedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}" />
+                                <DataTemplate DataType="{x:Type player:BookmarkSlotViewModel}">
+                                    <Button x:Name="SlotButton" Width="32" Height="32" MinHeight="32" Margin="2,0" Padding="0" FontSize="13"
+                                            c:Ui.Radius="16" Background="Transparent" BorderBrush="#40FFFFFF" BorderThickness="1"
+                                            Foreground="{StaticResource Fg1}" Content="{Binding Slot}"
+                                            Command="{Binding DataContext.ActivateSlotCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding Slot}"
+                                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            ToolTip="{Binding ToolTipText}">
+                                        <Button.ContextMenu>
+                                            <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+                                                <MenuItem Header="현재 위치로 저장"
+                                                          Command="{Binding SaveSlotCommand}"
+                                                          CommandParameter="{Binding PlacementTarget.DataContext.Slot, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                <MenuItem Header="비우기"
+                                                          Command="{Binding ClearSlotCommand}"
+                                                          CommandParameter="{Binding PlacementTarget.DataContext.Slot, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                    </Button>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsSet}" Value="True">
+                                            <Setter TargetName="SlotButton" Property="Background" Value="#D1D1D4" />
+                                            <Setter TargetName="SlotButton" Property="BorderBrush" Value="Transparent" />
+                                            <Setter TargetName="SlotButton" Property="Foreground" Value="{StaticResource Bg0}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                            <Setter TargetName="SlotButton" Property="Background" Value="{DynamicResource Accent}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </StackPanel>
 
-                    <StackPanel Orientation="Horizontal">
-                        <Border Style="{StaticResource Divider}" />
-                        <Button Style="{StaticResource ControlButton}" Width="116"
-                                Command="{Binding DataContext.ToggleFullscreenCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                ToolTip="전체화면 전환 — 재생 중에도 동작 (설정의 재생 중 동작 키)">
-                            <TextBlock>
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="⛶  전체화면" />
+                        <!-- 볼륨 · 음소거 (FR-206). 재생 중에는 단축키가 막히므로 반드시 바에 노출한다 (D-4) -->
+                        <Button Style="{StaticResource IconButton}" Margin="8,0,0,0" Command="{Binding ToggleMuteCommand}"
+                                ToolTip="음소거 (일시정지 중 M)">
+                            <c:Icon Width="18" Height="18">
+                                <c:Icon.Style>
+                                    <Style TargetType="c:Icon">
+                                        <Setter Property="Kind" Value="volume" />
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding DataContext.IsFullscreen, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-                                                <Setter Property="Text" Value="⛶  창 모드" />
+                                            <DataTrigger Binding="{Binding VolumeIcon}" Value="🔉">
+                                                <Setter Property="Kind" Value="volume-low" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding VolumeIcon}" Value="🔇">
+                                                <Setter Property="Kind" Value="mute" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                                </c:Icon.Style>
+                            </c:Icon>
                         </Button>
-                    </StackPanel>
-                </WrapPanel>
-
-                <!-- 2행: 오프셋 · 북마크 · 볼륨 -->
-                <WrapPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="오프셋" Style="{StaticResource SectionLabel}" Width="40"
-                                   ToolTip="양수 = 소리를 늦춤. 소리가 영상보다 빨리 들릴 때 올리세요. (FR-402)" />
-                        <Button Style="{StaticResource ControlButton}" Width="44" Content="−5" Command="{Binding AdjustOffsetCommand}"
-                                CommandParameter="{StaticResource OffsetDown}" ToolTip="오프셋 −5ms ([)" />
-                        <Button Style="{StaticResource ControlButton}" Width="44" Content="−1" Command="{Binding AdjustOffsetCommand}"
-                                CommandParameter="{StaticResource OffsetFineDown}" ToolTip="오프셋 −1ms (Ctrl+[)" />
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Width="122" Margin="0,0,6,0">
-                            <TextBlock Text="{Binding OffsetText}" Style="{StaticResource MonoText}" FontSize="14"
-                                       Width="66" TextAlignment="Right" />
-                            <TextBlock Text="{Binding OffsetFramesText}" Style="{StaticResource MonoText}" FontSize="12"
-                                       Foreground="{StaticResource Fg1}" Margin="6,2,0,0" Width="50" />
-                        </StackPanel>
-                        <Button Style="{StaticResource ControlButton}" Width="44" Content="+1" Command="{Binding AdjustOffsetCommand}"
-                                CommandParameter="{StaticResource OffsetFineUp}" ToolTip="오프셋 +1ms (Ctrl+])" />
-                        <Button Style="{StaticResource ControlButton}" Width="44" Content="+5" Command="{Binding AdjustOffsetCommand}"
-                                CommandParameter="{StaticResource OffsetUp}" ToolTip="오프셋 +5ms (])" />
-                        <Button Style="{StaticResource ControlButton}" Width="44" Content="0" Command="{Binding ResetOffsetCommand}"
-                                ToolTip="오프셋 0 (Ctrl+Shift+0)" />
-                        <Button x:Name="OffsetPresetButton" Style="{StaticResource ControlButton}" Width="84" Content="프리셋 ▾"
-                                Click="OnOffsetPresetsClick"
-                                ToolTip="저장해 둔 오프셋을 이 영상에 적용 · 지금 값을 프리셋으로 추가 (이름은 설정에서)" />
-                    </StackPanel>
-
-                    <StackPanel Orientation="Horizontal">
-                        <Border Style="{StaticResource Divider}" />
-                        <TextBlock Text="북마크" Style="{StaticResource SectionLabel}" Width="40"
-                                   ToolTip="재생 중 동작 키로 시간 순 이전 / 다음 북마크로 이동" />
-                        <ItemsControl ItemsSource="{Binding Slots}" Focusable="False">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type player:BookmarkSlotViewModel}">
-                                <Button x:Name="SlotButton" Margin="0,0,6,0" Padding="0" Width="74"
-                                        Command="{Binding DataContext.ActivateSlotCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding Slot}"
-                                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        ToolTip="{Binding ToolTipText}">
-                                    <Button.ContextMenu>
-                                        <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-                                            <MenuItem Header="현재 위치로 저장"
-                                                      Command="{Binding SaveSlotCommand}"
-                                                      CommandParameter="{Binding PlacementTarget.DataContext.Slot, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <MenuItem Header="비우기"
-                                                      Command="{Binding ClearSlotCommand}"
-                                                      CommandParameter="{Binding PlacementTarget.DataContext.Slot, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                        </ContextMenu>
-                                    </Button.ContextMenu>
-                                    <StackPanel Margin="4,3">
-                                        <TextBlock x:Name="SlotNumber" Text="{Binding Slot}" HorizontalAlignment="Center"
-                                                   FontWeight="Bold" Foreground="{StaticResource Fg2}" />
-                                        <TextBlock x:Name="SlotTime" Text="—" HorizontalAlignment="Center"
-                                                   Style="{StaticResource MonoText}" FontSize="10" Foreground="{StaticResource Fg2}" />
-                                    </StackPanel>
-                                </Button>
-                                <DataTemplate.Triggers>
-                                    <DataTrigger Binding="{Binding IsSet}" Value="True">
-                                        <Setter TargetName="SlotButton" Property="BorderBrush" Value="{StaticResource Bookmark}" />
-                                        <Setter TargetName="SlotNumber" Property="Foreground" Value="{StaticResource Fg0}" />
-                                        <Setter TargetName="SlotTime" Property="Foreground" Value="{StaticResource Fg1}" />
-                                        <Setter TargetName="SlotTime" Property="Text"
-                                                Value="{Binding PositionMs, Converter={x:Static player:SlotTimeConverter.Instance}}" />
-                                    </DataTrigger>
-                                </DataTemplate.Triggers>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    </StackPanel>
-
-                    <!-- 볼륨 · 음소거 (FR-206). 재생 중에는 단축키가 막히므로 반드시 바에 노출한다 (D-4) -->
-                    <StackPanel Orientation="Horizontal">
-                        <Border Style="{StaticResource Divider}" />
-                        <Button Style="{StaticResource ControlButton}" Width="44" Command="{Binding ToggleMuteCommand}"
-                                ToolTip="음소거 (일시정지 중 M)">
-                            <TextBlock Text="{Binding VolumeIcon}" />
-                        </Button>
-                        <Slider x:Name="VolumeSlider" Style="{StaticResource Timeline}" Width="92" VerticalAlignment="Center"
+                        <Slider x:Name="VolumeSlider" Width="76" VerticalAlignment="Center" Margin="0,0,8,0"
                                 Minimum="0" Maximum="100" IsMoveToPointEnabled="True"
                                 IsSnapToTickEnabled="True" TickFrequency="1"
                                 Value="{Binding Volume, Mode=TwoWay}"
-                                ToolTip="볼륨 (일시정지 중 + / −)" />
-                        <TextBlock Text="{Binding Volume}" FontSize="13" Width="34"
-                                   Margin="8,0,0,0" VerticalAlignment="Center" TextAlignment="Right">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource MonoText}">
+                                ToolTip="{Binding Volume}" ToolTipService.InitialShowDelay="0">
+                            <Slider.Style>
+                                <Style TargetType="Slider" BasedOn="{StaticResource VolumeSlider}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsMuted}" Value="True">
-                                            <Setter Property="Foreground" Value="{StaticResource Fg2}" />
-                                            <Setter Property="TextDecorations" Value="Strikethrough" />
+                                            <Setter Property="Opacity" Value="0.4" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                </WrapPanel>
+                            </Slider.Style>
+                        </Slider>
 
-                <StackPanel Margin="0,10,0,0">
-                    <TextBlock Style="{StaticResource Caption}" FontSize="11.5" TextWrapping="Wrap"
-                               Foreground="{StaticResource Warn}" Text="{Binding PlaybackKeysHint}" />
-                    <TextBlock Style="{StaticResource Caption}" FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0"
-                               Text="일시정지 중:  Space · ←/→ · ,/. · ↑/↓ · [ ] · 1~5 (Ctrl 저장 · Shift 비우기) · M 음소거 · +/− 볼륨 · Alt+← 라이브러리      영상 위 마우스 조작은 없습니다" />
-                </StackPanel>
-            </StackPanel>
+                        <Button Style="{StaticResource IconButton}"
+                                Command="{Binding DataContext.ToggleFullscreenCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                ToolTip="전체화면 전환 — 재생 중에도 동작 (설정의 재생 중 동작 키)">
+                            <c:Icon Width="18" Height="18">
+                                <c:Icon.Style>
+                                    <Style TargetType="c:Icon">
+                                        <Setter Property="Kind" Value="fullscreen" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DataContext.IsFullscreen, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                                <Setter Property="Kind" Value="windowed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </c:Icon.Style>
+                            </c:Icon>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- ── 배속 세부 조절 ── -->
+                <!-- StaysOpen: 바깥을 눌러 닫히게 하면 WPF 가 마우스를 잡아, 닫는 클릭이 버튼에 닿지 않는다.
+                     닫는 때는 코드 비하인드(ClosePopups)가 정한다. -->
+                <Popup x:Name="SpeedPopup" AllowsTransparency="True" StaysOpen="True" Placement="Custom"
+                       PlacementTarget="{Binding ElementName=Timeline}">
+                    <Border x:Name="SpeedPanel" Style="{StaticResource PopupPanel}" TextElement.Foreground="{StaticResource Fg0}"
+                            TextElement.FontFamily="{StaticResource UiFont}">
+                        <StackPanel>
+                            <TextBlock Text="느리게 볼수록 점프 단위도 짧아집니다" Style="{StaticResource Caption}" Margin="3,0,0,12" />
+                            <ItemsControl ItemsSource="{Binding SpeedPresets}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button x:Name="PresetButton" Style="{StaticResource PopupKey}"
+                                                Content="{Binding}" ContentStringFormat="0.0#"
+                                                Command="{Binding DataContext.SetSpeedCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}">
+                                            <Button.Tag>
+                                                <MultiBinding Converter="{StaticResource SameNumber}">
+                                                    <Binding />
+                                                    <Binding Path="DataContext.Speed" RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                                </MultiBinding>
+                                            </Button.Tag>
+                                        </Button>
+                                        <DataTemplate.Triggers>
+                                            <Trigger SourceName="PresetButton" Property="Tag" Value="{x:Static player:SameNumberConverter.True}">
+                                                <Setter TargetName="PresetButton" Property="Background" Value="{StaticResource Fg0}" />
+                                                <Setter TargetName="PresetButton" Property="Foreground" Value="{StaticResource Bg0}" />
+                                            </Trigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+
+                <!-- ── 오프셋 세부 조절 · 프리셋 (D-9) ── -->
+                <Popup x:Name="OffsetPopup" AllowsTransparency="True" StaysOpen="True" Placement="Custom"
+                       PlacementTarget="{Binding ElementName=Timeline}">
+                    <Border x:Name="OffsetPanel" Style="{StaticResource PopupPanel}" TextElement.Foreground="{StaticResource Fg0}"
+                            TextElement.FontFamily="{StaticResource UiFont}">
+                        <StackPanel>
+                            <TextBlock Text="소리가 먼저 들리면 올리고, 늦게 들리면 내리세요" Style="{StaticResource Caption}" Margin="3,0,0,12" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition /><ColumnDefinition />
+                                    <ColumnDefinition Width="98" />
+                                    <ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Style="{StaticResource PopupKey}" Content="−5" Command="{Binding AdjustOffsetCommand}"
+                                        CommandParameter="{StaticResource OffsetDown}" ToolTip="−5ms ([)" />
+                                <Button Grid.Column="1" Style="{StaticResource PopupKey}" Content="−1" Command="{Binding AdjustOffsetCommand}"
+                                        CommandParameter="{StaticResource OffsetFineDown}" ToolTip="−1ms (Ctrl+[)" />
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding OffsetText}" Style="{StaticResource Number}" FontSize="17" FontWeight="Bold"
+                                               HorizontalAlignment="Center" />
+                                    <TextBlock Text="{Binding OffsetFramesText}" Style="{StaticResource Number}" FontSize="11.5"
+                                               Foreground="{StaticResource Fg1}" HorizontalAlignment="Center" MinHeight="15" />
+                                </StackPanel>
+                                <Button Grid.Column="3" Style="{StaticResource PopupKey}" Content="+1" Command="{Binding AdjustOffsetCommand}"
+                                        CommandParameter="{StaticResource OffsetFineUp}" ToolTip="+1ms (Ctrl+])" />
+                                <Button Grid.Column="4" Style="{StaticResource PopupKey}" Content="+5" Command="{Binding AdjustOffsetCommand}"
+                                        CommandParameter="{StaticResource OffsetUp}" ToolTip="+5ms (])" />
+                                <Button Grid.Column="5" Style="{StaticResource PopupKey}" Content="0" Command="{Binding ResetOffsetCommand}"
+                                        ToolTip="0 으로 (Ctrl+Shift+0)" />
+                            </Grid>
+
+                            <Border Height="1" Background="{StaticResource Line}" Margin="3,14,3,8" />
+
+                            <ItemsControl ItemsSource="{Binding OffsetPresets.Items}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type settings:OffsetPreset}">
+                                        <Button Style="{StaticResource PopupRow}"
+                                                Command="{Binding DataContext.ApplyOffsetPresetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding OffsetText}" Style="{StaticResource Number}" Margin="12,0,0,0" />
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button x:Name="AddPresetButton" Style="{StaticResource PopupRow}" Click="OnAddPresetClick">
+                                <TextBlock x:Name="AddPresetText" Foreground="{StaticResource Fg1}" />
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

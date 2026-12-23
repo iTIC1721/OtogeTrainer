@@ -7,7 +7,57 @@ namespace OtogeTrainer.App.Library;
 
 public partial class LibraryView : UserControl
 {
-    public LibraryView() => InitializeComponent();
+    /// <summary>직접 그리는 제목 줄 높이. 목록 머리가 여기까지 올라오면 멈춘다.</summary>
+    private const double BarHeight = 44;
+
+    /// <summary>큰 영상이 있을 때 · 없을 때 목록 머리의 처음 위치.</summary>
+    private const double HeaderTopWithHero = 398;
+    private const double HeaderTopAlone = 60;
+
+    public LibraryView()
+    {
+        InitializeComponent();
+        Header.SizeChanged += (_, _) => LayoutHeader();
+        // 스크롤 막대가 창 닫기 버튼 아래에서 시작하게 한다
+        ListScroll.Loaded += (_, _) =>
+        {
+            if (ListScroll.Template.FindName("PART_VerticalScrollBar", ListScroll) is FrameworkElement scrollBar)
+                scrollBar.Margin = new Thickness(0, BarHeight, 0, 0);
+        };
+        Header.MouseWheel += (_, e) => ListScroll.ScrollToVerticalOffset(ListScroll.VerticalOffset - e.Delta);
+        DataContextChanged += (_, e) =>
+        {
+            if (e.OldValue is LibraryViewModel old) old.PropertyChanged -= OnViewModelChanged;
+            if (e.NewValue is LibraryViewModel vm) vm.PropertyChanged += OnViewModelChanged;
+            LayoutHeader();
+        };
+    }
+
+    // ── 목록 머리 ────────────────────────────────────────────────────────────
+    //
+    // 경로 · 태그 · 정렬 줄은 큰 영상 아래에 있다가, 목록을 내리면 제목 줄 밑에 붙어 남는다.
+    // 스크롤 바깥에 두고 스크롤한 만큼 옮긴다 — 카드를 경로에 끌어다 놓으려면 늘 보여야 한다.
+
+    private void OnViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LibraryViewModel.Hero)) LayoutHeader();
+    }
+
+    private double HeaderTop => DataContext is LibraryViewModel { Hero: not null } ? HeaderTopWithHero : HeaderTopAlone;
+
+    private void LayoutHeader()
+    {
+        ListBody.Margin = new Thickness(40, HeaderTop + Header.ActualHeight + 8, 40, 96);
+        MoveHeader();
+    }
+
+    private void MoveHeader()
+    {
+        var top = HeaderTop - ListScroll.VerticalOffset;
+        HeaderPosition.Y = Math.Max(BarHeight, top);
+        HeaderBackground.Opacity = top <= BarHeight ? 1 : 0;
+        BarBackground.Opacity = Math.Clamp(ListScroll.VerticalOffset / 80, 0, 1);
+    }
 
     /// <summary>검색창에서 ESC: 검색어를 지우고 포커스를 창으로 돌린다 (단축키가 다시 먹도록).</summary>
     private void OnSearchKeyDown(object sender, KeyEventArgs e)
@@ -20,9 +70,20 @@ public partial class LibraryView : UserControl
 
     internal TextBox SearchInput => SearchBox;
 
+    /// <summary>"이어서 보기". 다른 영상을 고르는 중이어도 언제나 연다.</summary>
+    private void OnHeroClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is LibraryViewModel { Hero: { } hero } vm) vm.OpenVideoCommand.Execute(hero);
+    }
+
+    /// <summary>합친 목록(CompositeCollection) 안의 요소는 DataContext 를 물려받지 못해 바인딩 대신 여기서 부른다.</summary>
+    private void OnNewDirectoryClick(object sender, RoutedEventArgs e)
+        => (DataContext as LibraryViewModel)?.CreateDirectoryCommand.Execute(null);
+
     /// <summary>끝에서 한 화면 안쪽까지 내려오면 다음 묶음을 읽는다. 내용이 늘거나 창이 커질 때도 불린다.</summary>
     private async void OnListScrollChanged(object sender, ScrollChangedEventArgs e)
     {
+        MoveHeader();
         if (DataContext is not LibraryViewModel { HasMore: true } vm || ListScroll.ViewportHeight <= 0) return;
         if (e.VerticalOffset + 2 * e.ViewportHeight < e.ExtentHeight) return;
         await vm.LoadMoreAsync();

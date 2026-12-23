@@ -1,15 +1,15 @@
 <Window x:Class="OtogeTrainer.App.Library.TagEditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:OtogeTrainer.App.Controls"
         Title="태그 편집 — OtogeTrainer"
         Width="520" SizeToContent="Height"
-        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
-        Background="{StaticResource Bg0}" FontFamily="{StaticResource UiFont}"
-        UseLayoutRounding="True">
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Style="{StaticResource DialogWindow}">
 
-    <StackPanel Margin="24,20,24,20">
-        <TextBlock x:Name="VideoTitle" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-        <TextBlock Margin="0,8,0,0" Style="{StaticResource Caption}" FontSize="12.5" TextWrapping="Wrap"
+    <StackPanel Margin="28,16,28,20">
+        <TextBlock x:Name="VideoTitle" Style="{StaticResource Heading}" TextTrimming="CharacterEllipsis" />
+        <TextBlock Margin="0,8,0,0" Style="{StaticResource Caption}" LineHeight="20" TextWrapping="Wrap"
                    Text="쉼표로 구분합니다. 예: iidx, 연습중, 트릴 · 태그로 검색하거나 목록을 거를 수 있습니다." />
 
         <TextBox x:Name="TagsBox" Margin="0,14,0,0" />
@@ -21,7 +21,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Button Style="{StaticResource Chip}" Content="{Binding}" Click="OnExistingTag" />
+                    <Button Style="{StaticResource Chip}" Margin="0,0,6,6" Content="{Binding}" Click="OnExistingTag" />
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
@@ -29,8 +29,8 @@
         <DockPanel Margin="0,18,0,0">
             <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="저장" MinWidth="88"
                     IsDefault="True" Click="OnSave" />
-            <Button DockPanel.Dock="Right" Content="취소" MinWidth="88" Margin="0,0,8,0" IsCancel="True" />
-            <TextBlock Style="{StaticResource Caption}" FontSize="11.5" Text="Enter 저장 · Esc 취소" />
+            <Button DockPanel.Dock="Right" Content="취소" MinWidth="88" Margin="0,0,8,0" IsCancel="True" c:Ui.Radius="18" />
+            <TextBlock Style="{StaticResource Caption}" FontSize="12.5" Text="Enter 저장 · Esc 취소" />
         </DockPanel>
     </StackPanel>
 </Window>

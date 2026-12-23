@@ -8,6 +8,7 @@ public partial class FoldersWindow : Window
     public FoldersWindow(FoldersViewModel vm)
     {
         InitializeComponent();
+        WindowTheme.UseDark(this);
         DataContext = ViewModel = vm;
 
         vm.PickFolder = () =>
@@ -16,10 +17,10 @@ public partial class FoldersWindow : Window
             return dialog.ShowDialog(this) == true ? dialog.FolderName : null;
         };
 
-        vm.ConfirmRemove = item => MessageBox.Show(
+        vm.ConfirmRemove = item => ConfirmWindow.Ask(
             this,
-            $"{item.Path}\n\n이 폴더의 등록을 해제할까요?\n파일은 지우지 않습니다. 한 번도 열지 않은 영상만 목록에서 빠집니다.",
-            "폴더 등록 해제", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
+            $"이 폴더의 등록을 해제할까요?\n\n{item.Path}\n\n파일은 지우지 않습니다. 한 번도 열지 않은 영상만 목록에서 빠집니다.",
+            "등록 해제");
 
         vm.PickTargetDirectory = (tree, current) =>
         {
@@ -28,10 +29,10 @@ public partial class FoldersWindow : Window
             return picker.ShowDialog() == true ? new DirectoryPick(picker.SelectedDirectoryId) : null;
         };
 
-        vm.ConfirmClearExclusions = count => MessageBox.Show(
+        vm.ConfirmClearExclusions = count => ConfirmWindow.Ask(
             this,
             $"목록에서 제거했던 영상 {count}개를 다시 포함할까요?\n\n녹화 폴더 안에 있는 파일은 다음 스캔에서 다시 올라옵니다. 예전 북마크 · 오프셋 · 태그는 돌아오지 않습니다.",
-            "제외한 영상 다시 포함", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
+            "다시 포함");
 
         Loaded += async (_, _) => await vm.LoadAsync();
     }

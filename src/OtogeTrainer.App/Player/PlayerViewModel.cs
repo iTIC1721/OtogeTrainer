@@ -50,7 +50,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         _paths = paths;
         _keyMap = keyMap;
         _clock = clock ?? TimeProvider.System;
-        _keyMap.Changed += (_, _) => OnPropertyChanged(nameof(PlaybackKeysHint));
+        _keyMap.Changed += (_, _) => OnPropertyChanged(nameof(KeyHints));
 
         for (var slot = 1; slot <= BookmarkSlots.Count; slot++)
             Slots.Add(new BookmarkSlotViewModel(slot));
@@ -65,12 +65,15 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty] private string _title = "";
     [ObservableProperty] private bool _isLoading;
     [ObservableProperty] private bool _isPaused = true;
-    [ObservableProperty] private string _positionText = Timecode.Format(TimeSpan.Zero);
-    [ObservableProperty] private string _durationText = Timecode.Format(TimeSpan.Zero);
-    [ObservableProperty] private string _frameText = "f#-";
+    [ObservableProperty] private string _positionText = "00:00.000";
+    [ObservableProperty] private string _durationText = "00:00.000";
+    [ObservableProperty] private string _frameText = "f -";
     [ObservableProperty] private double _timelineMaximum = 1;
     [ObservableProperty] private bool _isScrubbing;
     [ObservableProperty] private string? _errorMessage;
+
+    /// <summary>이 영상의 화면 색. 지난번에 남긴 썸네일에서 뽑는다 — 처음 여는 영상은 기본색. (D-12)</summary>
+    [ObservableProperty] private ArtPalette _palette = ArtPalette.Default;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SpeedText), nameof(JumpText))]
@@ -89,15 +92,17 @@ public sealed partial class PlayerViewModel : ObservableObject
         set
         {
             if (!SetProperty(ref _timelinePosition, value)) return;
-            if (IsScrubbing) PositionText = Timecode.Format(TimeSpan.FromSeconds(value));
+            if (IsScrubbing) PositionText = FormatTime(TimeSpan.FromSeconds(value));
         }
     }
+
+    private string FormatTime(TimeSpan value) => Timecode.FormatWithin(value, TimeSpan.FromSeconds(TimelineMaximum));
 
     public ObservableCollection<BookmarkSlotViewModel> Slots { get; } = [];
 
     public IReadOnlyList<double> SpeedPresets => SpeedRules.Presets;
 
-    public string SpeedText => $"{Speed:0.00}x";
+    public string SpeedText => $"{Speed:0.00}×";
 
     /// <summary>현재 배속에서 한 번 점프할 때 실제로 넘어가는 길이. 버튼 라벨에 쓴다. (UI-BLUEPRINT §4)</summary>
     public string JumpText => $"{JumpRules.Amount(Speed).TotalSeconds:0.##}s";
@@ -111,7 +116,7 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     /// <summary>FR-406 — 프레임 수 병기.</summary>
     public string OffsetFramesText => _engine.FrameRate is { } fps && OffsetMs != 0
-        ? $"≈{OffsetRules.ToFrames(OffsetMs, fps):+0.0;-0.0} f"
+        ? $"약 {OffsetRules.ToFrames(OffsetMs, fps):+0.0;-0.0}프레임"
         : "";
 
     public bool HasVideo => Current is not null && !IsLoading;
@@ -125,18 +130,21 @@ public sealed partial class PlayerViewModel : ObservableObject
     /// <summary>화면을 떠나 라이브러리로 돌아가길 원한다. (Alt+← / ◀ 라이브러리, FR-511)</summary>
     public event EventHandler? BackRequested;
 
-    partial void OnIsPausedChanged(bool value) => OnPropertyChanged(nameof(IsPlaying));
+    partial void OnIsPausedChanged(bool value) => OnPlayStateChanged();
 
-    partial void OnCurrentChanged(VideoRecord? value)
+    partial void OnCurrentChanged(VideoRecord? oldValue, VideoRecord? newValue)
     {
-        OnPropertyChanged(nameof(HasVideo));
-        OnPropertyChanged(nameof(IsPlaying));
+        // 저장할 때마다 같은 영상의 새 레코드로 바뀐다. 그때마다 안내를 다시 그릴 필요는 없다
+        if (oldValue?.Id != newValue?.Id) OnPlayStateChanged();
     }
 
-    partial void OnIsLoadingChanged(bool value)
+    partial void OnIsLoadingChanged(bool value) => OnPlayStateChanged();
+
+    private void OnPlayStateChanged()
     {
         OnPropertyChanged(nameof(HasVideo));
         OnPropertyChanged(nameof(IsPlaying));
+        OnPropertyChanged(nameof(KeyHints));
     }
 
     // ── 열기 / 닫기 ──────────────────────────────────────────────────────────
@@ -160,6 +168,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         IsLoading = true;
         Current = record;
         Title = record.Title;
+        Palette = ArtPalette.FromFile(_paths.ThumbnailFor(record.Fingerprint));
         IsPaused = true;
 
         try
@@ -184,7 +193,7 @@ public sealed partial class PlayerViewModel : ObservableObject
             Speed = _engine.Speed;
             OffsetMs = _engine.AudioDelayMs;
             TimelineMaximum = Math.Max(1, duration?.TotalSeconds ?? 1);
-            DurationText = Timecode.Format(duration ?? TimeSpan.Zero);
+            DurationText = FormatTime(duration ?? TimeSpan.Zero);
             OnPropertyChanged(nameof(OffsetFramesText));
 
             if (duration is { } known)
@@ -275,10 +284,11 @@ public sealed partial class PlayerViewModel : ObservableObject
         {
             _timelinePosition = position.TotalSeconds;
             OnPropertyChanged(nameof(TimelinePosition));
-            PositionText = Timecode.Format(position);
+            PositionText = FormatTime(position);
         }
 
-        FrameText = _engine.FrameNumber is { } f ? $"f#{f}" : "f#~";
+        FrameText = _engine.FrameNumber is { } f ? $"f {f}" : "f ~";
+        foreach (var slot in Slots) slot.UpdateCurrent(position);
 
         // 일시정지로 바뀐 순간(엔진이 끝에 도달한 경우 포함), 타임라인으로 옮긴 직후,
         // 재생 중 주기적으로 저장한다.
@@ -468,6 +478,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     public OffsetPresetList OffsetPresets { get; }
 
     /// <summary>프리셋 값을 이 영상의 오프셋으로 복사한다.</summary>
+    [RelayCommand]
     public void ApplyOffsetPreset(OffsetPreset preset) => ApplyOffset(preset.OffsetMs);
 
     /// <summary>지금 오프셋을 새 프리셋으로. 이름은 설정 창에서 고친다. 꽉 찼으면 null.</summary>
@@ -555,17 +566,30 @@ public sealed partial class PlayerViewModel : ObservableObject
         }
     }
 
-    /// <summary>화면 하단 안내. 설정에서 키를 바꾸면 따라 바뀐다.</summary>
-    public string PlaybackKeysHint
+    /// <summary>
+    /// 제목 줄의 키 안내. 재생 중에는 지금 듣는 키만, 일시정지 중에는 재생하는 키만 보여 준다. (FR-505)
+    /// 앞에 있을수록 중요하다 — 창이 좁으면 뒤쪽부터 빠진다.
+    /// </summary>
+    public IReadOnlyList<KeyHint> KeyHints
     {
         get
         {
-            string K(PlaybackAction a) => KeyText.Of(_keyMap[a]);
-            return $"재생 중:  ESC 일시정지 · {K(PlaybackAction.TogglePlay)} 재생/일시정지 · "
-                 + $"{K(PlaybackAction.JumpBack)} / {K(PlaybackAction.JumpForward)} 점프 · "
-                 + $"{K(PlaybackAction.FrameBack)} / {K(PlaybackAction.FrameForward)} 프레임 · "
-                 + $"{K(PlaybackAction.PreviousBookmark)} / {K(PlaybackAction.NextBookmark)} 북마크 · "
-                 + $"{K(PlaybackAction.ToggleFullscreen)} 전체화면";
+            if (IsLoading) return [new KeyHint([], "여는 중…", false)];
+            if (!IsPlaying) return HasVideo ? [new KeyHint(["Space"], "재생", false)] : [];
+
+            var hints = new List<KeyHint> { new(["ESC"], "일시정지", true) };
+            void Add(string label, params PlaybackAction[] actions)
+            {
+                var keys = actions.Where(a => _keyMap[a] is not null).Select(a => KeyText.Of(_keyMap[a])).ToList();
+                if (keys.Count > 0) hints.Add(new KeyHint(keys, label, false));
+            }
+
+            Add("재생 · 정지", PlaybackAction.TogglePlay);
+            Add("점프", PlaybackAction.JumpBack, PlaybackAction.JumpForward);
+            Add("프레임", PlaybackAction.FrameBack, PlaybackAction.FrameForward);
+            Add("북마크", PlaybackAction.PreviousBookmark, PlaybackAction.NextBookmark);
+            Add("전체화면", PlaybackAction.ToggleFullscreen);
+            return hints;
         }
     }
 
@@ -674,6 +698,12 @@ public sealed partial class BookmarkSlotViewModel(int slot) : ObservableObject
 
     public bool IsSet => PositionMs is not null;
 
+    /// <summary>지금 재생 위치가 이 북마크인가. 한 프레임 안쪽이면 그렇다고 본다.</summary>
+    [ObservableProperty] private bool _isCurrent;
+
+    public void UpdateCurrent(TimeSpan position)
+        => IsCurrent = PositionMs is { } ms && Math.Abs(position.TotalMilliseconds - ms) < 12;
+
     public string TimeText => PositionMs is { } ms ? Timecode.Format(TimeSpan.FromMilliseconds(ms)) : "비어 있음";
 
     public string ToolTipText => IsSet
@@ -682,3 +712,7 @@ public sealed partial class BookmarkSlotViewModel(int slot) : ObservableObject
 
     public void Set(Bookmark? bookmark) => PositionMs = bookmark?.PositionMs;
 }
+
+/// <param name="Keys">키 이름. 비어 있으면 글자만.</param>
+/// <param name="IsPrimary">가장 눈에 띄어야 하는 키 (재생 중 ESC).</param>
+public sealed record KeyHint(IReadOnlyList<string> Keys, string Label, bool IsPrimary);

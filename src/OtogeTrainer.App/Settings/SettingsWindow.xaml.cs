@@ -15,6 +15,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow(SettingsViewModel vm)
     {
         InitializeComponent();
+        WindowTheme.UseDark(this);
         DataContext = _vm = vm;
 
         PreviewKeyDown += OnPreviewKeyDown;
