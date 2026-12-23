@@ -345,6 +345,29 @@ public sealed class FolderAndTagTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 쓰는_중인_파일은_끝난_뒤에_한_번만_올린다()
+    {
+        var path = MakeFile("rec.mp4");
+        var folder = await _lib.AddFolderAsync(Path.Combine(_dir, "videos"));
+        var scanner = new LibraryScanner(_lib, _clock);
+
+        // 녹화 프로그램처럼 읽기는 허용하면서 쓰고 있다
+        await using (var recorder = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read))
+        {
+            recorder.Write(new byte[50]);
+            recorder.Flush();
+            var during = await scanner.ScanAsync(folder);
+            Assert.Equal((1, 0, 0, 1), (during.Found, during.Registered, during.Failed, during.Pending));
+            Assert.Empty(await _lib.QueryAsync(new VideoQuery()));
+            recorder.Write(new byte[50]);
+        }
+
+        var after = await scanner.ScanAsync(folder);
+        Assert.Equal((1, 0), (after.Registered, after.Pending));
+        Assert.Single(await _lib.QueryAsync(new VideoQuery()));
+    }
+
+    [Fact]
     public async Task 없는_폴더는_실패가_아니라_없음으로_알린다()
     {
         var folder = await _lib.AddFolderAsync(Path.Combine(_dir, "unplugged"));

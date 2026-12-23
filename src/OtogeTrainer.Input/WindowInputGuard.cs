@@ -66,6 +66,9 @@ public sealed class WindowInputGuard
     /// <summary>재생 중 ESC. (FR-504 / D-3 — 일시정지 전용이므로 재생 중에만 의미가 있다)</summary>
     public event Action? EscapePressed;
 
+    /// <summary>재생 중이 아닐 때의 ESC. 플레이어에서는 아무 일도 하지 않아야 한다 (D-3) — 라이브러리의 선택 해제용.</summary>
+    public event Action? IdleEscapePressed;
+
     /// <summary>재생 중 동작 키 배치. 설정에서 바뀌면 같은 객체가 갱신되므로 다시 넣을 필요 없다. (D-8)</summary>
     public PlaybackKeyMap? KeyMap { get; set; }
 
@@ -119,6 +122,7 @@ public sealed class WindowInputGuard
             case InputDecision.Escape:
                 e.Handled = true;                            // 일시정지 중이어도 소비한다 (D-3)
                 if (isDown && ctx.IsPlaying) EscapePressed?.Invoke();
+                else if (isDown) IdleEscapePressed?.Invoke();
                 break;
 
             case InputDecision.Swallow:

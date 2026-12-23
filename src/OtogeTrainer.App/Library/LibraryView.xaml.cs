@@ -30,6 +30,30 @@ public partial class LibraryView : UserControl
 
     internal ScrollViewer List => ListScroll;
 
+    // ── 카드 클릭 · 여러 개 고르기 (D-11) ────────────────────────────────────
+
+    /// <summary>
+    /// 그냥 클릭은 열기, Ctrl 은 고르기, Shift 는 여기까지 고르기. 하나라도 골라 둔 동안에는
+    /// 그냥 클릭도 고르기다 — 여러 개를 고르다 Ctrl 을 놓쳐 영상이 열리면 안 된다.
+    /// </summary>
+    private void OnVideoCardClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not LibraryViewModel vm || (sender as FrameworkElement)?.DataContext is not VideoCardItem item) return;
+
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) vm.SelectRangeTo(item);
+        else if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control) || vm.HasSelection) vm.ToggleSelection(item);
+        else vm.OpenVideoCommand.Execute(item);
+    }
+
+    private void OnSelectBoxClick(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;   // Click 은 위로 올라간다. 바깥 카드까지 가면 한 번 더 뒤집힌다
+        if (DataContext is not LibraryViewModel vm || (sender as FrameworkElement)?.DataContext is not VideoCardItem item) return;
+
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) vm.SelectRangeTo(item);
+        else vm.ToggleSelection(item);
+    }
+
     // ── 끌어다 놓기로 옮기기 (D-10) ──────────────────────────────────────────
     //
     // 원본: 영상 카드 · 디렉토리 카드. 대상: 디렉토리 카드 · 경로 조각.
@@ -91,7 +115,7 @@ public partial class LibraryView : UserControl
 
         switch (entry)
         {
-            case VideoCardItem video: await vm.MoveVideoAsync(video.VideoId, target!.Value.Id); break;
+            case VideoCardItem video: await vm.MoveCardAsync(video, target!.Value.Id); break;
             case DirectoryCardItem dir: await vm.MoveDirectoryAsync(dir.Id, target!.Value.Id); break;
         }
     }
@@ -109,7 +133,7 @@ public partial class LibraryView : UserControl
         if (target is not { } t || DataContext is not LibraryViewModel vm) return false;
         return entry switch
         {
-            VideoCardItem video => video.DirectoryId != t.Id,
+            VideoCardItem video => vm.CanMoveTo(video, t.Id),
             // 자기 자신 · 자기 안 · 이미 있는 곳으로는 못 간다
             DirectoryCardItem dir => (t.Id is null || !vm.Tree.SelfAndDescendants(dir.Id).Contains(t.Id.Value))
                                      && vm.Tree.Find(dir.Id)?.ParentId != t.Id,

@@ -88,6 +88,9 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty] private string _listHeader = "";
     [ObservableProperty] private string? _scanStatus;
     [ObservableProperty] private bool _isScanning;
+
+    /// <summary>마지막 스캔에서 아직 쓰는 중이라 올리지 않은 파일 수. 셸이 보고 잠시 뒤 다시 읽는다.</summary>
+    public int PendingFiles { get; private set; }
     [ObservableProperty] private int _folderCount;
 
     public bool IsFiltered => !string.IsNullOrWhiteSpace(SearchText) || SelectedTag is not null;
@@ -112,6 +115,73 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     /// <summary>셸이 연결한다. (제목, 안내, 지금 위치, 고를 수 없는 디렉토리) → 고른 곳. 취소면 null.</summary>
     public Func<string, string, long?, IReadOnlySet<long>?, DirectoryPick?>? PickDirectory { get; set; }
+
+    // ── 여러 영상 선택 (D-11) ────────────────────────────────────────────────
+    //
+    // 선택은 카드가 아니라 id 로 기억한다. 목록을 다시 읽으면 카드는 새로 만들어지고,
+    // "모두 선택" 은 아직 펼치지 않은 영상까지 포함하기 때문이다.
+
+    private readonly HashSet<long> _selection = [];
+    private long? _selectionAnchor;
+
+    public int SelectedCount => _selection.Count;
+    public bool HasSelection => _selection.Count > 0;
+    public string SelectionText => $"{SelectedCount}개 선택";
+
+    /// <summary>한 장을 고르거나 뺀다. (Ctrl+클릭 · 카드의 체크)</summary>
+    public void ToggleSelection(VideoCardItem item)
+    {
+        if (!_selection.Remove(item.VideoId)) _selection.Add(item.VideoId);
+        _selectionAnchor = item.VideoId;
+        OnSelectionChanged();
+    }
+
+    /// <summary>마지막으로 고른 카드부터 이 카드까지 더한다. (Shift+클릭)</summary>
+    public void SelectRangeTo(VideoCardItem item)
+    {
+        var to = Videos.IndexOf(item);
+        var anchor = Videos.FirstOrDefault(v => v.VideoId == _selectionAnchor);
+        var from = anchor is null ? to : Videos.IndexOf(anchor);
+        for (var i = Math.Min(from, to); i >= 0 && i <= Math.Max(from, to); i++) _selection.Add(Videos[i].VideoId);
+        if (anchor is null) _selectionAnchor = item.VideoId;
+        OnSelectionChanged();
+    }
+
+    /// <summary>지금 조건의 영상 모두. 아직 펼치지 않은 것도 들어간다. (Ctrl+A)</summary>
+    [RelayCommand]
+    private async Task SelectAll()
+    {
+        if (_shownQuery is not { } query) return;
+        var generation = _refreshGeneration;
+        var items = await _library.QueryAsync(query with { Limit = int.MaxValue, Offset = 0 });
+        if (generation != _refreshGeneration) return;   // 그사이 목록이 바뀌었다
+        _selection.UnionWith(items.Select(i => i.Video.Id));
+        OnSelectionChanged();
+    }
+
+    [RelayCommand]
+    public void ClearSelection()
+    {
+        _selectionAnchor = null;
+        if (_selection.Count == 0) return;
+        _selection.Clear();
+        OnSelectionChanged();
+    }
+
+    private void OnSelectionChanged()
+    {
+        foreach (var card in Videos) card.IsSelected = _selection.Contains(card.VideoId);
+        OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectionText));
+    }
+
+    /// <summary>이 카드를 옮길 때 함께 옮길 영상. 고른 카드면 선택 전체, 아니면 그 한 편.</summary>
+    private IReadOnlyCollection<long> MoveSetOf(VideoCardItem item) => item.IsSelected ? _selection.ToList() : [item.VideoId];
+
+    /// <summary>이 카드(고른 카드면 선택 전체)를 여기로 옮기면 달라지는 것이 있는가. 검색 결과는 여러 곳에서 온다.</summary>
+    public bool CanMoveTo(VideoCardItem item, long? directoryId)
+        => item.IsSelected ? IsFiltered || directoryId != CurrentDirectoryId : item.DirectoryId != directoryId;
 
     // ── 목록 ─────────────────────────────────────────────────────────────────
 
@@ -140,6 +210,9 @@ public sealed partial class LibraryViewModel : ObservableObject
         var tags = await _library.GetTagsAsync();
         var anyVideo = items.Count > 0 || (await _library.QueryAsync(new VideoQuery(Limit: 1))).Count > 0;
         if (generation != _refreshGeneration) return;   // 그사이 검색어가 또 바뀌었다
+
+        // 디렉토리나 검색 조건이 바뀌면 고른 것을 푼다. 보이지 않는 영상이 함께 옮겨지면 안 된다
+        if (_shownQuery is { } shown && shown with { Sort = query.Sort } != query) ClearSelection();
 
         Tree = tree;
         _shownQuery = query;
@@ -197,7 +270,10 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             // 검색 결과는 여러 디렉토리에서 오므로 어디 있는지 적어 준다
             var location = filtered && item.Video.DirectoryId != CurrentDirectoryId ? Tree.DisplayPath(item.Video.DirectoryId) : "";
-            Videos.Add(new VideoCardItem(item, _paths.ThumbnailFor(item.Video.Fingerprint), now, location));
+            Videos.Add(new VideoCardItem(item, _paths.ThumbnailFor(item.Video.Fingerprint), now, location)
+            {
+                IsSelected = _selection.Contains(item.Video.Id),
+            });
         }
     }
 
@@ -382,14 +458,33 @@ public sealed partial class LibraryViewModel : ObservableObject
     [RelayCommand]
     private async Task MoveVideoTo(VideoCardItem item)
     {
-        var pick = PickDirectory?.Invoke(
-            "디렉토리로 이동", $"'{item.Title}' 을(를) 어디로 옮길까요? 실제 파일 위치는 바뀌지 않습니다.",
-            item.DirectoryId, null);
-        if (pick is not null) await MoveVideoAsync(item.VideoId, pick.DirectoryId);
+        var ids = MoveSetOf(item);
+        await PickAndMoveAsync(ids, ids.Count > 1 ? $"고른 영상 {ids.Count}개를" : $"'{item.Title}' 을(를)", item.DirectoryId);
     }
 
-    public Task<bool> MoveVideoAsync(long videoId, long? directoryId)
-        => RunRuleAsync(() => _library.MoveVideosAsync([videoId], directoryId));
+    /// <summary>고른 영상을 한꺼번에 옮긴다. (선택 막대의 버튼)</summary>
+    [RelayCommand]
+    private Task MoveSelection()
+        => HasSelection ? PickAndMoveAsync(_selection.ToList(), $"고른 영상 {SelectedCount}개를", CurrentDirectoryId) : Task.CompletedTask;
+
+    private async Task PickAndMoveAsync(IReadOnlyCollection<long> ids, string what, long? current)
+    {
+        var pick = PickDirectory?.Invoke(
+            "디렉토리로 이동", $"{what} 어디로 옮길까요? 실제 파일 위치는 바뀌지 않습니다.", current, null);
+        if (pick is not null) await MoveVideosAsync(ids, pick.DirectoryId);
+    }
+
+    public Task<bool> MoveVideoAsync(long videoId, long? directoryId) => MoveVideosAsync([videoId], directoryId);
+
+    /// <summary>끌어다 놓기. 고른 카드를 끌었으면 선택 전체가 간다.</summary>
+    public Task<bool> MoveCardAsync(VideoCardItem item, long? directoryId) => MoveVideosAsync(MoveSetOf(item), directoryId);
+
+    private Task<bool> MoveVideosAsync(IReadOnlyCollection<long> ids, long? directoryId)
+        => RunRuleAsync(async () =>
+        {
+            await _library.MoveVideosAsync(ids, directoryId);
+            if (ids.Any(_selection.Contains)) ClearSelection();   // 옮기고 나면 끝난 선택이다
+        });
 
     // ── 목록에서 제거 (FR-108) ───────────────────────────────────────────────
 
@@ -429,6 +524,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     public async Task<int> RemoveVideosAsync(IReadOnlyCollection<long> videoIds)
     {
         var removed = await _library.RemoveVideosAsync(videoIds);
+        _selection.ExceptWith(videoIds);
+        OnSelectionChanged();
         await RefreshAsync();
         Notify?.Invoke(
             $"영상 {removed}개를 목록에서 제거했습니다 (파일은 그대로). " +
@@ -500,25 +597,30 @@ public sealed partial class LibraryViewModel : ObservableObject
         var folders = await _library.GetFoldersAsync();
         if (folders.Count == 0)
         {
+            PendingFiles = 0;
             ScanStatus = null;
             return;
         }
 
-        int registered = 0, failed = 0;
+        int registered = 0, failed = 0, pending = 0;
         var missing = new List<string>();
         var lastRefresh = _clock.GetUtcNow();
 
         foreach (var folder in folders)
         {
             // Progress<T> 는 만든 스레드(UI)로 보고를 돌려보낸다
+            // 앱으로 돌아올 때마다 읽으므로, 새로 올릴 것이 없으면 조용히 지나간다
             var progress = new Progress<ScanProgress>(p =>
-                ScanStatus = $"폴더 읽는 중… {Path.GetFileName(p.FolderPath)} · 영상 {p.Found}");
+            {
+                if (p.Registered > 0) ScanStatus = $"폴더 읽는 중… {Path.GetFileName(p.FolderPath)} · 영상 {p.Found}";
+            });
 
             // 지문 계산과 SQLite 는 동기 IO 가 섞여 있어 UI 스레드에서 돌리면 화면이 멈춘다
             var result = await Task.Run(() => _scanner.ScanAsync(folder, progress));
 
             registered += result.Registered;
             failed += result.Failed;
+            pending += result.Pending;
             if (result.FolderMissing) missing.Add(folder.Path);
 
             // 큰 폴더는 다 끝날 때까지 기다리지 않고 중간중간 목록에 올린다
@@ -531,11 +633,14 @@ public sealed partial class LibraryViewModel : ObservableObject
 
         var parts = new List<string>();
         if (registered > 0) parts.Add($"새 영상 {registered}개");
+        if (pending > 0) parts.Add($"아직 저장 중인 영상 {pending}개 (끝나면 올립니다)");
         if (failed > 0) parts.Add($"읽지 못한 파일 {failed}개");
         if (missing.Count > 0) parts.Add($"찾을 수 없는 폴더 {missing.Count}개 ({string.Join(", ", missing)})");
         ScanStatus = parts.Count == 0 ? null : "폴더 확인 — " + string.Join(" · ", parts);
+        PendingFiles = pending;
 
-        await RefreshAsync();
+        // 달라진 것이 없으면 목록을 다시 만들지 않는다 — 돌아올 때마다 카드가 새로 그려지면 끌기 · 메뉴가 끊긴다
+        if (registered > 0) await RefreshAsync();
     }
 }
 
@@ -567,7 +672,7 @@ public sealed partial class TagChip(string name, int count) : ObservableObject
 }
 
 /// <summary>목록 카드 한 장. (UI-BLUEPRINT §3)</summary>
-public sealed class VideoCardItem
+public sealed partial class VideoCardItem : ObservableObject
 {
     public VideoCardItem(LibraryItem source, string thumbnailPath, DateTimeOffset now, string locationText = "")
     {
@@ -590,6 +695,9 @@ public sealed class VideoCardItem
         TagsText = string.Join("  ", source.Tags.Select(t => "#" + t));
         Thumbnail = IsMissing ? null : LoadThumbnail(thumbnailPath);
     }
+
+    /// <summary>여러 개 옮기기로 골랐는가.</summary>
+    [ObservableProperty] private bool _isSelected;
 
     public long VideoId { get; }
     public long? DirectoryId { get; }

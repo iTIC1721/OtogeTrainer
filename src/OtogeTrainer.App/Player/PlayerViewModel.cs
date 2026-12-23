@@ -119,6 +119,9 @@ public sealed partial class PlayerViewModel : ObservableObject
     /// <summary>재생 중이라 앱 단축키가 막혀 있는가. 배지 표시용. (FR-505)</summary>
     public bool IsPlaying => HasVideo && !IsPaused;
 
+    /// <summary>셸이 연결한다. 알림 배너에 메시지를 띄운다.</summary>
+    public Action<string>? Notify { get; set; }
+
     /// <summary>화면을 떠나 라이브러리로 돌아가길 원한다. (Alt+← / ◀ 라이브러리, FR-511)</summary>
     public event EventHandler? BackRequested;
 
@@ -283,7 +286,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         if ((wasPlaying && paused) || _persistAfterSeek || (!paused && now - _lastPersist >= PersistInterval))
         {
             _persistAfterSeek = false;
-            Persist(SaveStateAsync);
+            PersistState();
         }
     }
 
@@ -381,7 +384,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         if (!HasVideo) return;
         _engine.Speed = speed;
         Speed = _engine.Speed;
-        Persist(SaveStateAsync);
+        PersistState();
     }
 
     // ── 볼륨 · 음소거 (FR-206) ───────────────────────────────────────────────
@@ -622,7 +625,7 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     // ── 보조 ─────────────────────────────────────────────────────────────────
 
-    /// <summary>저장은 화면을 막지 않는다. 실패하면 오류 배너로만 알린다.</summary>
+    /// <summary>북마크 · 오프셋 저장. 화면을 막지 않고, 실패하면 매번 알림 배너로 알린다.</summary>
     private async void Persist(Func<Task> save)
     {
         try
@@ -631,7 +634,28 @@ public sealed partial class PlayerViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ErrorMessage = SaveFailed(ex);
+            Notify?.Invoke(SaveFailed(ex));
+        }
+    }
+
+    private bool _stateSaveFailing;
+
+    /// <summary>
+    /// 위치 · 배속 저장. 재생 중 5초마다 불리므로 실패가 이어지는 동안에는 한 번만 알린다 —
+    /// 닫은 배너가 연습 중에 되풀이해 뜨면 안 된다. 한 번 성공하면 다시 알린다.
+    /// </summary>
+    private async void PersistState()
+    {
+        try
+        {
+            await SaveStateAsync();
+            _stateSaveFailing = false;
+        }
+        catch (Exception ex)
+        {
+            if (_stateSaveFailing) return;
+            _stateSaveFailing = true;
+            Notify?.Invoke(SaveFailed(ex));
         }
     }
 

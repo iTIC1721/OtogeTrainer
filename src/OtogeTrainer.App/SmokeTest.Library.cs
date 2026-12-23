@@ -313,5 +313,33 @@ internal sealed partial class SmokeTest
         window.LibraryList.ScrollToEnd();
         await WaitUntil(() => lib.Videos.Count == many);
         Check(lib.Videos.Count == many && !lib.HasMore, "끝까지 내리면 나머지가 이어짐", $"{lib.Videos.Count}/{many}");
+
+        // ── 9-6. 여러 개 골라 옮기기 (D-11) ─────────────────────────────
+        Emit("");
+        Emit("9-6. 여러 영상을 골라 한꺼번에 옮기기 (D-11)");
+        window.LibraryList.ScrollToTop();
+        await Task.Delay(300);
+        System.Windows.Controls.Button Named(int card, string name)
+            => Descendants<System.Windows.Controls.Button>(window.LibraryList)
+                .First(b => b.Name == name && ReferenceEquals(b.DataContext, lib.Videos[card]));
+        void Click(int card, string name)
+            => Named(card, name).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+
+        Click(0, "SelectBox");
+        Check(lib.SelectedCount == 1 && lib.Videos[0].IsSelected && shell.IsLibraryScreen, "카드의 체크 → 고르기 (열리지 않음)", lib.SelectionText);
+        Click(2, "CardButton");
+        Check(lib.SelectedCount == 2 && shell.IsLibraryScreen, "고르는 중에는 카드 클릭도 고르기", lib.SelectionText);
+        await Task.Delay(300);
+        Check(Named(1, "SelectBox").IsVisible, "고르는 중에는 모든 카드에 체크가 보임");
+        Capture(window, "m2-selection.png");
+
+        await Press(Key.Escape);
+        Check(!lib.HasSelection, "ESC → 선택 해제");
+
+        await lib.SelectAllCommand.ExecuteAsync(null);
+        var target = lib.Tree.All.First(d => d.Name == "beatmania IIDX").Id;
+        await lib.MoveCardAsync(lib.Videos[0], target);
+        Check((await lib.VideoIdsInAsync(target)).Count == many && !lib.HasSelection, "모두 선택 → 고른 카드 하나를 옮기면 전부 이동",
+              $"{(await lib.VideoIdsInAsync(target)).Count}/{many}");
     }
 }

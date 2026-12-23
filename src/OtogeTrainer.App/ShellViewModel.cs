@@ -20,7 +20,14 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly SettingsStore _settings;
     private readonly System.Windows.Threading.DispatcherTimer _audioSaveDelay;
 
+    private readonly System.Windows.Threading.DispatcherTimer _pendingRescan;
+    private bool _started;
+    private bool _appActive = true;
+
     public static readonly TimeSpan AudioSaveDelay = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>아직 쓰는 중인 녹화 파일이 있을 때 다시 확인하는 간격.</summary>
+    public static readonly TimeSpan PendingRescanDelay = TimeSpan.FromSeconds(10);
 
     public ShellViewModel(
         LibraryViewModel library, PlayerViewModel player, IVideoLibrary videoLibrary,
@@ -42,6 +49,21 @@ public sealed partial class ShellViewModel : ObservableObject
         Player.AudioSettingsChanged += (_, _) => SaveSettingsSoon();
         OffsetPresets.Changed += (_, _) => SaveSettingsSoon();   // 이름을 치는 동안 매 글자 쓰지 않게
 
+        // 녹화를 막 끝내고 돌아오면 파일이 아직 마무리되는 중일 수 있다. 라이브러리를 보고 있는 동안 다시 확인한다.
+        _pendingRescan = new System.Windows.Threading.DispatcherTimer { Interval = PendingRescanDelay };
+        _pendingRescan.Tick += (_, _) =>
+        {
+            _pendingRescan.Stop();
+            RescanIfWatching();
+        };
+        Library.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(LibraryViewModel.IsScanning) || Library.IsScanning) return;
+            _pendingRescan.Stop();
+            if (Library.PendingFiles > 0) _pendingRescan.Start();
+        };
+
+        Player.Notify = message => Notice = message;
         Library.OpenPath = OpenPathAsync;
         Library.Notify = message => Notice = message;
         Library.EditTagsDialog = (item, existing) =>
@@ -105,7 +127,25 @@ public sealed partial class ShellViewModel : ObservableObject
     public async Task StartAsync()
     {
         await Library.RefreshAsync();
+        _started = true;
         _ = Library.ScanFoldersAsync();
+    }
+
+    /// <summary>
+    /// 다른 프로그램(게임 · 녹화 프로그램)에 갔다가 돌아왔다. 그사이 생긴 녹화를 찾는다. (FR-104)
+    /// 플레이어를 보는 중이면 라이브러리로 돌아갈 때 찾는다.
+    /// </summary>
+    public void OnAppActivated()
+    {
+        _appActive = true;
+        RescanIfWatching();
+    }
+
+    public void OnAppDeactivated() => _appActive = false;
+
+    private void RescanIfWatching()
+    {
+        if (_started && _appActive && IsLibraryScreen) _ = Library.ScanFoldersAsync();
     }
 
     /// <summary>파일 경로 → 지문 → 라이브러리 등록/조회 → 플레이어. (FR-101 / FR-103)</summary>
@@ -161,6 +201,7 @@ public sealed partial class ShellViewModel : ObservableObject
         IsFullscreen = false;
         Screen = Screen.Library;
         await Library.RefreshAsync();
+        RescanIfWatching();   // 영상을 보는 사이 생긴 녹화
     }
 
     [RelayCommand]
@@ -215,6 +256,13 @@ public sealed partial class ShellViewModel : ObservableObject
                 || (ctx.EffectiveKey == Key.Up && ctx.Modifiers == ModifierKeys.Alt)))
         {
             Library.GoUp();
+            return true;
+        }
+
+        // 목록의 영상 모두 선택. 검색창에서는 가드가 여기까지 보내지 않으므로 글자 선택 그대로다
+        if (IsLibraryScreen && ctx.EffectiveKey == Key.A && ctx.Modifiers == ModifierKeys.Control)
+        {
+            Library.SelectAllCommand.Execute(null);
             return true;
         }
 

@@ -34,6 +34,7 @@ public partial class MainWindow : Window
         // ── 재생 중 단축키 차단 (SPEC §6 / M0-6 에서 검증한 가드 그대로) ──────────
         _guard = new WindowInputGuard(this, isPlaying: () => _shell.IsPlaying);
         _guard.EscapePressed += () => _shell.Player.Pause();
+        _guard.IdleEscapePressed += () => { if (_shell.IsLibraryScreen) _shell.Library.ClearSelection(); };
         _guard.ShortcutHandler = _shell.HandleShortcut;
         _guard.KeyMap = _shell.KeyMap;                                          // D-8
         _guard.PlaybackActionHandler = _shell.HandlePlaybackAction;
@@ -49,6 +50,11 @@ public partial class MainWindow : Window
         surface.PointerPressed += (_, _) => Keyboard.Focus(this);
 
         Deactivated += (_, _) => _shell.Player.Pause();                           // FR-507
+
+        // 창이 아니라 앱 단위로 본다 — 앱 안의 대화상자를 닫을 때마다 폴더를 다시 읽지 않게
+        Application.Current.Activated += (_, _) => _shell.OnAppActivated();
+        Application.Current.Deactivated += (_, _) => _shell.OnAppDeactivated();
+
         DragOver += OnDragOver;
         Drop += OnDrop;
         Closing += OnClosing;

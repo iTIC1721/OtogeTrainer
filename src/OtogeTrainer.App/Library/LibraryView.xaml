@@ -11,11 +11,10 @@
 
         <!-- 영상 카드 (UI-BLUEPRINT §3) -->
         <DataTemplate x:Key="VideoCard" DataType="{x:Type lib:VideoCardItem}">
-            <Button Margin="0,0,16,16" Padding="0" Width="256"
+            <Button x:Name="CardButton" Margin="0,0,16,16" Padding="0" Width="256"
                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                     Background="{StaticResource Bg1}" BorderBrush="{StaticResource Bg1}"
-                    Command="{Binding DataContext.OpenVideoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    CommandParameter="{Binding}"
+                    Click="OnVideoCardClick"
                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     ToolTip="{Binding Path}"
                     PreviewMouseLeftButtonDown="OnDragSourceDown" PreviewMouseMove="OnDragSourceMove">
@@ -54,6 +53,15 @@
                                 Visibility="{Binding IsMissing, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Text="⚠ 파일 없음" FontSize="11" Foreground="#0E0F12" FontWeight="SemiBold" />
                         </Border>
+
+                        <!-- 여러 개 고르기 (D-11). 카드에 마우스를 올리거나 하나라도 고르면 보인다 -->
+                        <Button x:Name="SelectBox" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6"
+                                Width="32" Padding="0" IsTabStop="False" Visibility="Hidden"
+                                Background="#CC0E0F12" BorderBrush="{StaticResource Fg1}"
+                                Click="OnSelectBoxClick" ToolTip="고르기 (Ctrl+클릭 · Shift+클릭은 여기까지)">
+                            <TextBlock x:Name="SelectMark" Text="✓" FontSize="15" FontWeight="Bold"
+                                       Foreground="#0E0F12" Visibility="Hidden" />
+                        </Button>
                     </Grid>
 
                     <!-- 진행률 -->
@@ -97,6 +105,18 @@
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsMissing}" Value="True">
                     <Setter TargetName="Card" Property="Opacity" Value="0.55" />
+                </DataTrigger>
+                <Trigger SourceName="CardButton" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="SelectBox" Property="Visibility" Value="Visible" />
+                </Trigger>
+                <DataTrigger Binding="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                    <Setter TargetName="SelectBox" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter TargetName="CardButton" Property="BorderBrush" Value="{StaticResource Accent}" />
+                    <Setter TargetName="SelectBox" Property="Background" Value="{StaticResource Accent}" />
+                    <Setter TargetName="SelectBox" Property="BorderBrush" Value="{StaticResource Accent}" />
+                    <Setter TargetName="SelectMark" Property="Visibility" Value="Visible" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -278,10 +298,22 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <DockPanel Margin="0,8,0,14">
+            <DockPanel Margin="0,8,0,14" MinHeight="26">
                 <TextBlock DockPanel.Dock="Right" Text="{Binding ScanStatus}" Style="{StaticResource Caption}"
                            TextTrimming="CharacterEllipsis" MaxWidth="560" ToolTip="{Binding ScanStatus}" />
                 <TextBlock Text="{Binding ListHeader}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <!-- 고른 영상이 있을 때만 (D-11) -->
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" Margin="16,0,0,0"
+                            Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding SelectionText}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                               Foreground="{StaticResource Accent}" />
+                    <Button Content="디렉토리로 이동…" Margin="10,0,0,0" Padding="10,2" MinHeight="24" FontSize="12"
+                            Command="{Binding MoveSelectionCommand}" />
+                    <Button Style="{StaticResource GhostButton}" Content="모두 선택" Margin="4,0,0,0" Padding="8,2"
+                            MinHeight="24" FontSize="12" Command="{Binding SelectAllCommand}" ToolTip="지금 목록의 영상 모두 (Ctrl+A)" />
+                    <Button Style="{StaticResource GhostButton}" Content="✕ 선택 해제" Padding="8,2"
+                            MinHeight="24" FontSize="12" Command="{Binding ClearSelectionCommand}" ToolTip="ESC" />
+                </StackPanel>
                 <Button Style="{StaticResource GhostButton}" Content="✕ 검색 · 필터 해제" Margin="12,0,0,0" Padding="8,2"
                         MinHeight="24" FontSize="12" HorizontalAlignment="Left"
                         Command="{Binding ClearFiltersCommand}"
@@ -339,6 +371,6 @@
         </Border>
 
         <TextBlock Grid.Row="4" Margin="0,8,0,12" Style="{StaticResource Caption}"
-                   Text="카드를 누르면 마지막 위치 · 배속 · 오프셋 · 북마크가 복원된 상태로 열립니다. 우클릭 → 디렉토리로 이동 · 태그 편집. 카드를 디렉토리나 경로로 끌어다 놓아도 옮겨집니다. 디렉토리는 앱 안의 분류이며 실제 파일은 옮기지 않습니다." TextWrapping="Wrap" />
+                   Text="카드를 누르면 마지막 위치 · 배속 · 오프셋 · 북마크가 복원된 상태로 열립니다. 우클릭 → 디렉토리로 이동 · 태그 편집. 카드를 디렉토리나 경로로 끌어다 놓아도 옮겨집니다. Ctrl+클릭 · Shift+클릭 · Ctrl+A 로 여러 개를 골라 한꺼번에 옮길 수 있습니다. 디렉토리는 앱 안의 분류이며 실제 파일은 옮기지 않습니다." TextWrapping="Wrap" />
     </Grid>
 </UserControl>

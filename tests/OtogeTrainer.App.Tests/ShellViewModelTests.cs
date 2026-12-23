@@ -79,4 +79,41 @@ public sealed class ShellViewModelTests
         Assert.True(app.Shell.Player.HasVideo);
         Assert.Contains("저장하지 못했습니다", app.Shell.Notice);
     });
+
+    [Fact]
+    public Task 재생_화면에서_북마크_저장에_실패하면_매번_알린다() => ShellFixture.RunAsync(async app =>
+    {
+        await app.Shell.OpenPathAsync(app.MakeVideo("a.mp4"));
+        await app.ExecuteSqlAsync("CREATE TRIGGER broken BEFORE INSERT ON bookmarks BEGIN SELECT RAISE(ABORT, 'disk full'); END;");
+
+        app.Shell.Player.SaveSlot(1);
+        await ShellFixture.WaitUntil(() => app.Shell.Notice is not null);
+        Assert.Contains("저장하지 못했습니다", app.Shell.Notice);
+
+        app.Shell.Notice = null;
+        app.Shell.Player.SaveSlot(2);
+        await ShellFixture.WaitUntil(() => app.Shell.Notice is not null);
+    });
+
+    [Fact]
+    public Task 위치_저장_실패는_이어지는_동안_한_번만_알린다() => ShellFixture.RunAsync(async app =>
+    {
+        await app.Shell.OpenPathAsync(app.MakeVideo("a.mp4"));
+        await app.BreakPositionSavingAsync();
+
+        app.Shell.Player.SetSpeed(0.5);
+        await ShellFixture.WaitUntil(() => app.Shell.Notice is not null);
+
+        app.Shell.Notice = null;
+        app.Shell.Player.SetSpeed(0.75);
+        await Task.Delay(200);
+        Assert.Null(app.Shell.Notice);
+
+        await app.ExecuteSqlAsync("DROP TRIGGER broken;");
+        app.Shell.Player.SetSpeed(1.0);
+        await Task.Delay(200);
+        await app.BreakPositionSavingAsync();
+        app.Shell.Player.SetSpeed(0.5);   // 성공한 뒤 다시 실패하면 다시 알린다
+        await ShellFixture.WaitUntil(() => app.Shell.Notice is not null);
+    });
 }
