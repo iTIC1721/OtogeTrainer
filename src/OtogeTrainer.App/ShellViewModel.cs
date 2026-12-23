@@ -127,11 +127,11 @@ public sealed partial class ShellViewModel : ObservableObject
             var owner = FolderRules.FindOwner(await _library.GetFoldersAsync(), path);
             var record = await _library.OpenOrRegisterAsync(path, fingerprint, size, owner?.TargetDirectoryId);
 
-            if (IsPlayerScreen) await Player.CloseAsync();
+            // 이전 영상을 저장하지 못했어도 새 영상은 연다
+            if (IsPlayerScreen) Notice = await Player.CloseAsync();
             Screen = Screen.Player;
-            await Player.OpenAsync(record);
 
-            if (Player.ErrorMessage is { } error)
+            if (await Player.OpenAsync(record) is { } error)
             {
                 // 열기에 실패하면 검은 화면에 두지 않고 라이브러리로 돌려보낸다.
                 Screen = Screen.Library;
@@ -156,7 +156,8 @@ public sealed partial class ShellViewModel : ObservableObject
     public async Task BackToLibraryAsync()
     {
         if (!IsPlayerScreen) return;
-        await Player.CloseAsync();
+        var saveError = await Player.CloseAsync();
+        if (saveError is not null) Notice = saveError;
         IsFullscreen = false;
         Screen = Screen.Library;
         await Library.RefreshAsync();

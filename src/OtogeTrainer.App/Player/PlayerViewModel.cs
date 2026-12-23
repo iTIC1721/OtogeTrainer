@@ -145,11 +145,13 @@ public sealed partial class PlayerViewModel : ObservableObject
     /// 첫 프레임이 이미 복원된 위치에서 보이고, 소리도 새지 않는다.
     /// </para>
     /// </summary>
-    public async Task OpenAsync(VideoRecord record)
+    /// <returns>
+    /// 이 영상을 열지 못한 이유. 열렸거나, 여는 사이 다른 영상을 열어 밀려났으면 null.
+    /// 밀려난 요청은 화면 상태를 건드리지 않는다 — 이미 새 영상의 것이다.
+    /// </returns>
+    public async Task<string?> OpenAsync(VideoRecord record)
     {
         var generation = ++_openGeneration;
-
-        await SaveStateAsync();
 
         ErrorMessage = null;
         IsLoading = true;
@@ -162,7 +164,7 @@ public sealed partial class PlayerViewModel : ObservableObject
             await ReloadBookmarksAsync(record.Id);
 
             await _engine.LoadAsync(record.Path);
-            if (generation != _openGeneration) return;   // 그사이 다른 영상을 열었다
+            if (generation != _openGeneration) return null;   // 그사이 다른 영상을 열었다
 
             _engine.Speed = record.LastSpeed ?? SpeedRules.Default;
             ApplyAudio();
@@ -188,13 +190,17 @@ public sealed partial class PlayerViewModel : ObservableObject
 
             _lastPersist = _clock.GetUtcNow();
             _tick.Start();
+            return null;
         }
         catch (Exception ex)
         {
+            if (generation != _openGeneration) return null;
+
             Current = null;
             ErrorMessage = ex is DllNotFoundException
                 ? "재생 엔진(libmpv-2.dll)을 찾을 수 없습니다. 앱과 같은 폴더에 있어야 합니다."
                 : ex.Message;
+            return ErrorMessage;
         }
         finally
         {
@@ -202,20 +208,37 @@ public sealed partial class PlayerViewModel : ObservableObject
         }
     }
 
-    /// <summary>화면을 떠난다. 일시정지하고 상태와 썸네일을 남긴다.</summary>
-    public async Task CloseAsync()
+    /// <summary>
+    /// 화면을 떠난다. 일시정지하고 상태와 썸네일을 남긴다.
+    /// <para>저장에 실패해도 예외를 던지지 않는다 — 화면 전환이나 앱 종료가 막히면 안 된다.</para>
+    /// </summary>
+    /// <returns>저장하지 못했다면 그 안내. 성공하면 null.</returns>
+    public async Task<string?> CloseAsync()
     {
-        if (Current is null) return;
+        if (Current is not { } video) return null;
 
         _engine.IsPaused = true;
         IsPaused = true;
         _tick.Stop();
 
-        await SaveStateAsync();
+        // 아직 여는 중이면 엔진에는 이전 영상이 떠 있다. 위치도 화면도 이 영상의 것이 아니다.
+        if (IsLoading) return null;
 
-        // 떠나는 순간의 프레임을 썸네일로 쓴다. 최근 목록에서 "어디까지 봤는지" 가 보인다. (FR-102)
-        await _engine.SaveFrameAsync(_paths.ThumbnailFor(Current.Fingerprint));
+        try
+        {
+            await SaveStateAsync();
+
+            // 떠나는 순간의 프레임을 썸네일로 쓴다. 최근 목록에서 "어디까지 봤는지" 가 보인다. (FR-102)
+            await _engine.SaveFrameAsync(_paths.ThumbnailFor(video.Fingerprint));
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return SaveFailed(ex);
+        }
     }
+
+    private static string SaveFailed(Exception ex) => $"저장하지 못했습니다: {ex.Message}";
 
     private async Task SaveStateAsync()
     {
@@ -608,7 +631,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ErrorMessage = $"저장하지 못했습니다: {ex.Message}";
+            ErrorMessage = SaveFailed(ex);
         }
     }
 

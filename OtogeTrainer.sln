@@ -27,6 +27,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OtogeTrainer.Core.Tests", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OtogeTrainer.Data.Tests", "tests\OtogeTrainer.Data.Tests\OtogeTrainer.Data.Tests.csproj", "{80A3B30A-D5E4-48A1-8C7C-75C8956E70FD}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OtogeTrainer.App.Tests", "tests\OtogeTrainer.App.Tests\OtogeTrainer.App.Tests.csproj", "{CFB22824-C5A6-45C5-9201-E6DD13342D3A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -145,6 +147,18 @@ Global
 		{80A3B30A-D5E4-48A1-8C7C-75C8956E70FD}.Release|x64.Build.0 = Release|Any CPU
 		{80A3B30A-D5E4-48A1-8C7C-75C8956E70FD}.Release|x86.ActiveCfg = Release|Any CPU
 		{80A3B30A-D5E4-48A1-8C7C-75C8956E70FD}.Release|x86.Build.0 = Release|Any CPU
+		{CFB22824-C5A6-45C5-9201-E6DD13342D3A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CFB22824-C5A6-45C5-9201-E6DD13342D3A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CFB22824-C5A6-45C5-9201-E6DD13342D3A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{CFB22824-C5A6-45C5-9201-E6DD13342D3A}.Debug|x64.Build.0 = Debug|Any CPU
+		{CFB22824-C5A6-45C5-9201-E6DD13342D3A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{CFB22824-C5A6-45C5-9201-E6DD13342D3A}.Debug|x86.Build.0 = Debug|Any CPU
+		{CFB22824-C5A6-45C5-9201-E6DD13342D3A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CFB22824-C5A6-45C5-9201-E6DD13342D3A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CFB22824-C5A6-45C5-9201-E6DD13342D3A}.Release|x64.ActiveCfg = Release|Any CPU
+		{CFB22824-C5A6-45C5-9201-E6DD13342D3A}.Release|x64.Build.0 = Release|Any CPU
+		{CFB22824-C5A6-45C5-9201-E6DD13342D3A}.Release|x86.ActiveCfg = Release|Any CPU
+		{CFB22824-C5A6-45C5-9201-E6DD13342D3A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -159,5 +173,6 @@ Global
 		{EBCAB64D-DAC2-47ED-A797-CE754B7A115E} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{61EE3852-5E46-4ACD-B3BD-52A5DB9941EF} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{80A3B30A-D5E4-48A1-8C7C-75C8956E70FD} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{CFB22824-C5A6-45C5-9201-E6DD13342D3A} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

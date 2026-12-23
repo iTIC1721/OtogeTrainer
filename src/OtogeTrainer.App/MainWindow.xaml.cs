@@ -199,7 +199,7 @@ public partial class MainWindow : Window
         e.Cancel = true;
 
         try { await _shell.ShutdownAsync(); }
-        catch (IOException) { /* 종료를 막지는 않는다 */ }
+        catch (Exception) { /* 무엇이 실패하든 창은 닫혀야 한다. 여기서 새면 닫기가 취소된 채로 남는다 */ }
 
         _shutdownSaved = true;
 
