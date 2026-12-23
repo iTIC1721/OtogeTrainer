@@ -3,6 +3,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File tools/smoketest.ps1                    # 두 묶음 동시에
 #   powershell -ExecutionPolicy Bypass -File tools/smoketest.ps1 -Suite library     # 한 묶음만
+#   powershell -ExecutionPolicy Bypass -File tools/smoketest.ps1 -Exe <경로>        # 배포본 등 이미 만든 exe 로
 #
 # 기본은 "보이지 않는 데스크톱"(Win32 CreateDesktop)에서 돈다. 화면에 창이 뜨지 않고, 커서 · 키보드 · 포커스를
 # 건드리지 않으며, 소리도 나지 않는다. (작업 보기의 가상 데스크톱과 다르다 — 그쪽은 입력과 포커스를 공유한다)
@@ -14,6 +15,7 @@ param(
     [ValidateSet('all', 'player', 'library')]
     [string]$Suite = 'all',
     [string]$Configuration = 'Debug',
+    [string]$Exe,
     [switch]$RealInput,
     [switch]$NoBuild,
     [int]$TimeoutSeconds = 240
@@ -25,14 +27,18 @@ $ErrorActionPreference = 'Stop'
 $root    = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $root 'src\OtogeTrainer.App\OtogeTrainer.App.csproj'
 
-if (-not $NoBuild) {
-    dotnet build $project -c $Configuration -v q --nologo
-    if ($LASTEXITCODE) { throw "빌드 실패 (exit $LASTEXITCODE)" }
+if ($Exe) {
+    $target = Get-Item $Exe
 }
-
-$exe = Get-ChildItem (Join-Path $root "src\OtogeTrainer.App\bin\$Configuration") -Filter OtogeTrainer.exe -Recurse |
-    Where-Object { $_.FullName -notmatch '\\win-x64\\' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $exe) { throw 'OtogeTrainer.exe 가 없습니다. -NoBuild 없이 실행하세요.' }
+else {
+    if (-not $NoBuild) {
+        dotnet build $project -c $Configuration -v q --nologo
+        if ($LASTEXITCODE) { throw "빌드 실패 (exit $LASTEXITCODE)" }
+    }
+    $target = Get-ChildItem (Join-Path $root "src\OtogeTrainer.App\bin\$Configuration") -Filter OtogeTrainer.exe -Recurse |
+        Where-Object { $_.FullName -notmatch '\\win-x64\\' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $target) { throw 'OtogeTrainer.exe 가 없습니다. -NoBuild 없이 실행하세요.' }
+}
 
 Add-Type -TypeDefinition @'
 using System;
@@ -98,7 +104,7 @@ function Wait-Suite($run, $deadline) {
     $done = $run.Process.WaitForExit($left)
     if (-not $done) { $run.Process.Kill(); $run.Process.WaitForExit() }
 
-    $log = Join-Path $exe.DirectoryName "smoketest-$($run.Suite).log"
+    $log = Join-Path $target.DirectoryName "smoketest-$($run.Suite).log"
     if (Test-Path $log) { Get-Content $log -Encoding UTF8 | Out-Host }
     if (-not $done) { Write-Host "[$($run.Suite)] $TimeoutSeconds 초 안에 끝나지 않아 종료했습니다."; return 1 }
     if ($run.Process.ExitCode) { Write-Host "[$($run.Suite)] exit $($run.Process.ExitCode)"; return 1 }
@@ -108,7 +114,7 @@ function Wait-Suite($run, $deadline) {
 if ($RealInput) {
     # 실제 커서를 함께 쓰므로 동시에 돌릴 수 없다
     foreach ($s in $suites) {
-        $process = Start-Process $exe.FullName -ArgumentList '--smoketest', $s, '--real-input' -PassThru
+        $process = Start-Process $target.FullName -ArgumentList '--smoketest', $s, '--real-input' -PassThru
         $null = $process.Handle
         $failed += Wait-Suite @{ Suite = $s; Process = $process } (Get-Date).AddSeconds($TimeoutSeconds)
     }
@@ -122,7 +128,7 @@ else {
             $name = "OtogeSmoke-$s-$PID"
             $run = @{ Suite = $s; Desktop = [HiddenDesktop]::Create($name); Process = $null }
             $runs += $run
-            $run.Process = [HiddenDesktop]::Start($name, "`"$($exe.FullName)`" --smoketest $s", $exe.DirectoryName)
+            $run.Process = [HiddenDesktop]::Start($name, "`"$($target.FullName)`" --smoketest $s", $target.DirectoryName)
         }
         foreach ($run in $runs) { $failed += Wait-Suite $run $deadline }
     }
