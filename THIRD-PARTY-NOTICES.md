@@ -15,7 +15,7 @@ OtogeTrainer 배포본에는 아래 구성요소가 함께 들어 있습니다. 
 
 `libmpv-2.dll`은 [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake)의 릴리스 `20260903`에 포함된 빌드를 수정 없이 그대로 배포한 것입니다.
 
-- 배포 원본: <https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20260903> — `mpv-dev-x86_64-20260903-git-69e63f425a.7z`
+- 배포 원본: shinchiro/mpv-winbuild-cmake 릴리스 `20260903` (상류에서 삭제됨) — `mpv-dev-x86_64-20260903-git-69e63f425a.7z`
   (SHA-256 `fac135c68a35b7639e39d72c0c365104edbaebdea39a0dfdd8c36e8c8e80faef`)
 - 이 빌드에는 GPL 라이선스 구성요소(FFmpeg `--enable-gpl` 구성, x264, x265 등)가 정적 링크되어 있어 **DLL 전체가 GNU GPL 조건**을 따릅니다.
 
@@ -27,7 +27,7 @@ OtogeTrainer 배포본에는 아래 구성요소가 함께 들어 있습니다. 
 |---|---|
 | mpv | 커밋 `69e63f425a` 소스 — <https://github.com/mpv-player/mpv/tree/69e63f425a> |
 | FFmpeg | 커밋 `9fc8c785e` 소스 — <https://github.com/FFmpeg/FFmpeg/tree/9fc8c785e> |
-| 빌드 스크립트 | shinchiro/mpv-winbuild-cmake `20260903` — <https://github.com/shinchiro/mpv-winbuild-cmake/tree/20260903> |
+| 빌드 스크립트 | shinchiro/mpv-winbuild-cmake `20260903` (상류에서 태그가 삭제되어 위 zip 에 든 사본으로 제공) |
 
 그 밖에 정적 링크된 라이브러리(x264, x265, libass 등)는 빌드 스크립트가 빌드 시점(2026-09-03)에 `packages/*.cmake`에 적힌 저장소에서 받아 쓴 것입니다.
 OtogeTrainer 자체의 소스는 이 저장소의 해당 릴리스 태그(Release 페이지의 Source code)입니다.
