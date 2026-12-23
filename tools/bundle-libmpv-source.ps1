@@ -5,8 +5,8 @@
 #
 # 결과: artifacts/release/libmpv-source-20260903.zip
 #
-# 상류의 빌드 스크립트 태그(20260903)가 지워져 새로 묶을 수 없으므로, v0.1.1 릴리스에 올린 zip 을 그대로 쓴다.
-# 들어 있는 것: mpv 69e63f425a · FFmpeg 9fc8c785e · mpv-winbuild-cmake 20260903
+# 이 저장소의 libmpv-20260903 릴리스에 보관한 zip 을 받는다.
+# 들어 있는 것: mpv 69e63f425a · FFmpeg 9fc8c785e · mpv-winbuild-cmake cd1edc11dc
 #
 # libmpv 버전을 올릴 때는 fetch-libmpv.ps1 · 여기 · THIRD-PARTY-NOTICES.md 를 함께 고친다.
 #
@@ -19,7 +19,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $Name   = 'libmpv-source-20260903.zip'
-$Url    = "https://github.com/iTIC1721/OtogeTrainer/releases/download/v0.1.1/$Name"
+$Url    = "https://github.com/iTIC1721/OtogeTrainer/releases/download/libmpv-20260903/$Name"
 $Sha256 = '51d68e27121eaf804ca20168bc8abd2aa7086c3faf768a8b0891fbe8bd8cf03f'
 
 $root = Split-Path -Parent $PSScriptRoot

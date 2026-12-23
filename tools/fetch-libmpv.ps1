@@ -2,9 +2,9 @@
 # libmpv 를 받아 native/libmpv-2.dll 에 둔다.
 #
 # DLL 은 120MB 라 저장소에 넣지 않는다(.gitignore). 개발 · 릴리스 빌드 모두 이 스크립트로 같은 빌드를 받는다.
-# 상류(shinchiro/mpv-winbuild-cmake)는 오래된 릴리스를 지우므로, 이 저장소의 v0.1.1 배포 zip 에 든 DLL 을 꺼내 쓴다.
-# 그래서 v0.1.1 릴리스의 파일은 지우면 안 된다.
-# 버전을 올릴 때는 아래 세 값을 함께 바꾸고 bundle-libmpv-source.ps1 · THIRD-PARTY-NOTICES.md 도 고친다.
+# 상류(shinchiro/mpv-winbuild-cmake)는 오래된 릴리스를 지우므로, 이 저장소의 libmpv-<빌드> 릴리스에 보관한 사본을 받는다.
+# 버전을 올릴 때는 DLL 과 대응 소스를 새 libmpv-<빌드> 릴리스에 올리고, 아래 세 값과
+# bundle-libmpv-source.ps1 · THIRD-PARTY-NOTICES.md 를 함께 고친다.
 #
 #   powershell -ExecutionPolicy Bypass -File tools/fetch-libmpv.ps1
 #
@@ -18,8 +18,8 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # Windows PowerShell 5.1 의 진행 표시줄은 다운로드를 크게 느리게 만든다
 
 # shinchiro/mpv-winbuild-cmake 릴리스 20260903 — mpv 커밋 69e63f425a
-$ArchiveUrl    = 'https://github.com/iTIC1721/OtogeTrainer/releases/download/v0.1.1/OtogeTrainer-0.1.1-win-x64.zip'
-$ArchiveSha256 = 'bf1d879a294a536e38b6245254b3ecd5b62477634f23713a967b9a484817f130'
+$ArchiveUrl    = 'https://github.com/iTIC1721/OtogeTrainer/releases/download/libmpv-20260903/libmpv-20260903-win-x64.zip'
+$ArchiveSha256 = '9780a955b7229eeb154f344782d613f98e0de5eb5f8a70308a82d1a401e2e592'
 $DllSha256     = '673e6397920ab64a9c5b3a618f7f16d38854efe72b58665f1f84e4e873b763a4'
 
 $root   = Split-Path -Parent $PSScriptRoot
