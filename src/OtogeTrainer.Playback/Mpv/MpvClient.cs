@@ -99,7 +99,7 @@ public sealed class MpvClient : IDisposable
     /// 시크 정확도는 동일하게 측정된다.
     /// </para>
     /// </summary>
-    public void Initialize(IntPtr hwnd)
+    public void Initialize(IntPtr hwnd, bool silent = false)
     {
         _ctx = mpv_create();
         if (_ctx == IntPtr.Zero)
@@ -118,6 +118,7 @@ public sealed class MpvClient : IDisposable
         {
             SetOption("wid", hwnd.ToString());
             SetOption("vo", "gpu");
+            if (silent) SetOption("ao", "null");
         }
 
         SetOption("input-default-bindings", "no");

@@ -23,7 +23,7 @@ public partial class App : Application
     /// <list type="bullet">
     /// <item><c>&lt;영상 경로&gt;</c> — 바로 연다 ("연결 프로그램으로 열기")</item>
     /// <item><c>--data &lt;폴더&gt;</c> — 데이터 위치를 바꾼다 (기본 %APPDATA%\OtogeTrainer)</item>
-    /// <item><c>--smoketest [영상]</c> — 종단 자동 검증. 데이터는 임시 폴더를 쓴다</item>
+    /// <item><c>--smoketest player|library</c> — 종단 자동 검증. 데이터는 임시 폴더를 쓴다 (<see cref="SmokeTest"/>)</item>
     /// </list>
     /// </summary>
     protected override async void OnStartup(StartupEventArgs e)
@@ -69,7 +69,8 @@ public partial class App : Application
 
         var library = new SqliteVideoLibrary(db);
         var surface = new VideoSurfaceHost();
-        _engine = new MpvMediaEngine(surface);
+        // 자동 검증은 사용자가 PC 를 쓰는 중에도 돌 수 있어야 하므로 소리를 내지 않는다
+        _engine = new MpvMediaEngine(surface, silent: smokeTest && !SmokeTest.UsesRealInput(args));
 
         var player = new PlayerViewModel(_engine, library, _paths, keyMap, loadedSettings.OffsetPresets);
         player.RestoreAudio(loadedSettings.Volume, loadedSettings.Muted);

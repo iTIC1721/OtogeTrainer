@@ -39,6 +39,9 @@ public partial class PlayerView : UserControl
 
     internal Slider VolumeSliderControl => VolumeSlider;
 
+    /// <summary>자동 검증용. 있으면 실제 커서 대신 이 위치를 쓴다 (커서를 움직이지 않고 검증하기 위해).</summary>
+    internal Func<IInputElement, Point>? TestPointer { get; set; }
+
     // ── 오프셋 프리셋 (D-9) ──────────────────────────────────────────────────
 
     /// <summary>
@@ -144,16 +147,17 @@ public partial class PlayerView : UserControl
 
     private void OnTimelineMove(object sender, MouseEventArgs e)
     {
-        if (!Timeline.IsMouseCaptured || ViewModel is not { IsScrubbing: true } vm) return;
+        if (ViewModel is not { IsScrubbing: true } vm) return;
         vm.UpdateScrub(ValueAt(e));
     }
 
     private void OnTimelineUp(object sender, MouseButtonEventArgs e)
     {
-        if (!Timeline.IsMouseCaptured) return;
-        var value = ValueAt(e);
-        Timeline.ReleaseMouseCapture();          // → LostMouseCapture 가 뒤따른다
-        ViewModel?.EndScrub(value);
+        // 캡처 여부가 아니라 스크럽 상태로 판단한다. 캡처를 얻지 못했더라도 떼면 반드시 끝나야 한다 —
+        // 끝나지 않으면 타임라인이 재생 위치를 따라가지 않는다.
+        if (ViewModel is not { IsScrubbing: true } vm) return;
+        vm.EndScrub(ValueAt(e));
+        Timeline.ReleaseMouseCapture();          // → LostMouseCapture 가 뒤따른다 (이미 끝났으므로 무동작)
         e.Handled = true;
     }
 
@@ -181,7 +185,7 @@ public partial class PlayerView : UserControl
         // 썸 반지름만큼은 양 끝에서 비워 둔다 — 썸 중심이 최소 · 최대 값에 닿는 지점
         var thumb = track.Thumb?.ActualWidth ?? 0;
         var usable = track.ActualWidth - thumb;
-        var x = e.GetPosition(track).X - thumb / 2;
+        var x = (TestPointer?.Invoke(track) ?? e.GetPosition(track)).X - thumb / 2;
         var ratio = usable > 0 ? Math.Clamp(x / usable, 0, 1) : 0;
 
         return Timeline.Minimum + ratio * (Timeline.Maximum - Timeline.Minimum);

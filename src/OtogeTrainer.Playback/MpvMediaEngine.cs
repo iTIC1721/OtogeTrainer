@@ -32,10 +32,14 @@ public sealed class MpvMediaEngine : IMediaEngine
     private long _restartCount;
     private long _restartCountAtLastSeek = -1;
 
+    private readonly bool _silent;
+
     /// <summary>화면에 붙는 엔진. 표면 창이 만들어지는 즉시 초기화된다.</summary>
-    public MpvMediaEngine(VideoSurfaceHost surface)
+    /// <param name="silent">소리를 장치로 내보내지 않는다. 볼륨 · 오프셋 등 나머지 동작은 같다. (자동 검증용)</param>
+    public MpvMediaEngine(VideoSurfaceHost surface, bool silent = false)
         : this()
     {
+        _silent = silent;
         if (surface.SurfaceHandle != IntPtr.Zero) Initialize(surface.SurfaceHandle);
         else surface.HandleReady += Initialize;
     }
@@ -67,7 +71,7 @@ public sealed class MpvMediaEngine : IMediaEngine
     {
         try
         {
-            _mpv.Initialize(hwnd);
+            _mpv.Initialize(hwnd, _silent);
             _ready.TrySetResult();
         }
         catch (Exception ex)

@@ -224,6 +224,6 @@ public class PlaybackKeyMapTests
             ["JumpBack"] = "P",
         });
 
-        Assert.Single(Enum.GetValues<PlaybackAction>().Where(a => map[a] == Key.P));
+        Assert.Single(Enum.GetValues<PlaybackAction>(), a => map[a] == Key.P);
     }
 }

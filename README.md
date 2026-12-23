@@ -133,8 +133,10 @@ dotnet test OtogeTrainer.sln
 bash tools/make-test-clips.sh
 
 # 종단 검증 — 실제 창 · 재생 엔진 · 임시 DB로 사용자 시나리오 전체를 실행 (사용자 라이브러리는 건드리지 않음)
-src/OtogeTrainer.App/bin/Debug/net10.0-windows/OtogeTrainer.exe --smoketest
+powershell -ExecutionPolicy Bypass -File tools/smoketest.ps1
 ```
+
+종단 검증은 보이지 않는 별도 데스크톱에서 돌아 화면에 창이 뜨지 않고, 마우스 · 키보드 · 소리도 쓰지 않습니다. `-Suite player` / `-Suite library`로 한 묶음만 돌릴 수 있습니다. `-RealInput`은 지금 화면에서 실제 마우스로 누르므로 1분쯤 PC 사용을 멈춰야 합니다.
 
 `spike/OtogeTrainer.M0`는 재생 엔진 · 입력 차단 방식을 검증한 초기 스파이크입니다. `--selftest` · `--inputtest` · `--windowtest`로 회귀 확인에 씁니다.
 
@@ -166,7 +168,7 @@ powershell -ExecutionPolicy Bypass -File tools/build-installer.ps1 -Version 0.1.
 | `tests/` | 단위 테스트 (xUnit) |
 | `spike/` | M0 기술 검증 스파이크 |
 | `installer/` | 설치 파일 스크립트 (Inno Setup) |
-| `tools/` | libmpv 받기 · 배포 zip · 설치 파일 · libmpv 소스 묶기 · 검증 클립 생성 스크립트 |
+| `tools/` | 종단 검증 · libmpv 받기 · 배포 zip · 설치 파일 · libmpv 소스 묶기 · 검증 클립 생성 스크립트 |
 
 ## 기술 스택
 

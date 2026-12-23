@@ -219,6 +219,8 @@ public partial class MainWindow : Window
 
     internal FloatingControlsWindow? FloatingControls => _floating;
 
+    internal Func<IInputElement, Point>? TimelinePointer { set => PlayerView.TestPointer = value; }
+
     internal System.Windows.Controls.Slider VolumeSlider => PlayerView.VolumeSliderControl;
 
     internal FrameworkElement ControlsPanel => PlayerView.Controls;
