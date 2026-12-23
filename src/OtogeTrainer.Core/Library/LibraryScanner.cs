@@ -2,7 +2,7 @@ namespace OtogeTrainer.Core.Library;
 
 public sealed record ScanProgress(string FolderPath, int Found, int Registered, int Skipped, int Failed);
 
-// Skipped 는 이미 아는 파일과 목록에서 제거한(제외 목록) 파일을 함께 센다
+// Skipped 는 이미 아는 파일, 목록에서 제거한(제외 목록) 파일, 이미 올라온 영상의 복사본을 함께 센다
 
 /// <param name="Pending">녹화 프로그램 등이 아직 쓰고 있어 이번에는 올리지 않은 파일.</param>
 /// <param name="FolderMissing">폴더가 없거나 접근할 수 없다 (외장 디스크를 뺀 경우 등).</param>
@@ -16,7 +16,8 @@ public sealed record ScanResult(string FolderPath, int Found, int Registered, in
 /// </para>
 /// <para>
 /// 옮겨진 파일은 경로가 달라 새로 지문을 계산하고, 지문이 같으므로 기존 영상의 경로가 갱신된다
-/// (북마크 · 오프셋 · 태그가 따라간다).
+/// (북마크 · 오프셋 · 태그가 따라간다). 원래 파일이 그대로 있으면 옮긴 것이 아니라 복사본이므로 건너뛴다 —
+/// 경로를 갱신하면 다음 스캔에서 원래 파일이 새 경로로 보여 두 경로를 끝없이 오간다.
 /// </para>
 /// <para>
 /// <b>쓰는 중인 파일은 올리지 않는다.</b> 지문에 크기가 들어가므로, 자라는 중인 녹화를 등록하면
@@ -72,6 +73,10 @@ public sealed class LibraryScanner(IVideoLibrary library, TimeProvider? clock = 
                     {
                         skipped++;   // 사용자가 목록에서 제거한 영상. 옮겨진 경로여도 다시 올리지 않는다
                     }
+                    else if (await library.FindAsync(fingerprint, ct) is { } same && StillThere(same.Path, fileSize))
+                    {
+                        skipped++;
+                    }
                     else
                     {
                         var target = (FolderRules.FindOwner(folders, path) ?? folder).TargetDirectoryId;
@@ -90,6 +95,12 @@ public sealed class LibraryScanner(IVideoLibrary library, TimeProvider? clock = 
 
         await library.MarkFolderScannedAsync(folder.Id, _clock.GetUtcNow(), ct);
         return new ScanResult(folder.Path, found, registered, skipped, failed, pending, FolderMissing: false);
+    }
+
+    private static bool StillThere(string path, long size)
+    {
+        var file = new FileInfo(path);
+        return file.Exists && file.Length == size;   // 같은 이름에 다른 영상이 덮였으면 그 자리는 비워 준 것이다
     }
 
     private const int SharingViolation = unchecked((int)0x80070020);

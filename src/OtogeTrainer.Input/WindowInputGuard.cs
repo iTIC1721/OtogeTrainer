@@ -25,6 +25,7 @@ public sealed class WindowInputGuard
     private readonly Func<bool> _isPlaying;
     private readonly Func<bool> _allowWhilePlaying;
     private readonly Func<bool> _enabled;
+    private readonly Func<bool> _playbackKeysActive;
     private readonly HashSet<Key> _handledDown = [];
     private bool _suppressNextKeyMenu;
 
@@ -32,12 +33,14 @@ public sealed class WindowInputGuard
         Window window,
         Func<bool> isPlaying,
         Func<bool>? allowWhilePlaying = null,
-        Func<bool>? enabled = null)
+        Func<bool>? enabled = null,
+        Func<bool>? playbackKeysActive = null)
     {
         _window = window;
         _isPlaying = isPlaying;
         _allowWhilePlaying = allowWhilePlaying ?? (() => false);
         _enabled = enabled ?? (() => true);
+        _playbackKeysActive = playbackKeysActive ?? (() => true);
 
         window.PreviewKeyDown += OnKey;
         window.PreviewKeyUp += OnKey;
@@ -92,7 +95,10 @@ public sealed class WindowInputGuard
             _ => e.Key,
         };
         var modifiers = Keyboard.Modifiers;
-        var action = KeyMap?.Find(effectiveKey, modifiers);
+
+        // 라이브러리에서는 동작 키를 찾지 않는다. 찾으면 아무 일도 하지 않으면서 키만 소비해,
+        // Backspace · Tab · Enter 를 지정했을 때 그 키의 원래 기능이 막힌다.
+        var action = _playbackKeysActive() ? KeyMap?.Find(effectiveKey, modifiers) : null;
 
         var ctx = new KeyEventContext(
             Key: e.Key == Key.System ? Key.System : effectiveKey,

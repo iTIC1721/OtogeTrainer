@@ -42,7 +42,7 @@ public partial class MainWindow : Window
         PlayerView.AttachSurface(surface);
 
         // ── 재생 중 단축키 차단 (SPEC §6 / M0-6 에서 검증한 가드 그대로) ──────────
-        _guard = new WindowInputGuard(this, isPlaying: () => _shell.IsPlaying);
+        _guard = new WindowInputGuard(this, isPlaying: () => _shell.IsPlaying, playbackKeysActive: () => _shell.IsPlayerScreen);
         _guard.EscapePressed += () => _shell.Player.Pause();
         _guard.IdleEscapePressed += () => { if (_shell.IsLibraryScreen) _shell.Library.ClearSelection(); };
         _guard.ShortcutHandler = _shell.HandleShortcut;

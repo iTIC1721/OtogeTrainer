@@ -324,6 +324,30 @@ public sealed class FolderAndTagTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 복사본은_건너뛰고_원래_경로를_지킨다()
+    {
+        var original = MakeFile("a.mp4");
+        var folder = await _lib.AddFolderAsync(Path.Combine(_dir, "videos"));
+        var scanner = new LibraryScanner(_lib, _clock);
+        await scanner.ScanAsync(folder);
+
+        var copy = Path.Combine(_dir, "videos", "copy", "a (2).mp4");
+        Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+        File.Copy(original, copy);
+
+        for (var i = 0; i < 2; i++)
+        {
+            var result = await scanner.ScanAsync(folder);
+            Assert.Equal((2, 0, 2), (result.Found, result.Registered, result.Skipped));
+            Assert.Equal(original, (await _lib.QueryAsync(new VideoQuery())).Single().Video.Path);
+        }
+
+        File.Delete(original);   // 원래 파일이 사라지면 복사본이 이어받는다
+        await scanner.ScanAsync(folder);
+        Assert.Equal(copy, (await _lib.QueryAsync(new VideoQuery())).Single().Video.Path);
+    }
+
+    [Fact]
     public async Task 옮긴_파일은_스캔에서_같은_영상으로_알아본다()
     {
         var original = MakeFile("a.mp4");

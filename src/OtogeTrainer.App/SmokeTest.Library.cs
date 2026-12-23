@@ -140,8 +140,8 @@ internal sealed partial class SmokeTest
 
         await foldersVm.RemoveAsync(foldersVm.Folders[0]);
         await shell.Library.RefreshAsync();
-        // 재생한 두 편(60 · 30)과 태그 붙은 avsync 는 남고, 손대지 않은 59.94 만 빠진다
-        Check(shell.Library.Videos.Count == assetCount - 1 && shell.Library.FolderCount == 0,
+        // 재생한 두 편(60 · 30)과 태그 붙은 avsync 는 남고, 손대지 않은 나머지(59.94 · TS)만 빠진다
+        Check(shell.Library.Videos.Count == 3 && shell.Library.FolderCount == 0,
               "폴더 해제 → 손대지 않은 영상만 빠짐", $"{shell.Library.Videos.Count}/{assetCount}");
 
         // ── 9-3. 디렉토리 (D-10) ────────────────────────────────────────
@@ -168,6 +168,16 @@ internal sealed partial class SmokeTest
         await Press(Key.Back);
         await WaitUntil(() => lib.CurrentDirectoryId is null && lib.Directories.Count == 1);
         Check(lib.CurrentDirectoryId is null, "Backspace → 한 단계 위로");
+
+        // 재생 중 동작 키로 지정해도 라이브러리에서는 원래 기능 그대로다
+        lib.CurrentDirectoryId = gamesId;
+        await WaitUntil(() => lib.Breadcrumbs.Count == 2);
+        shell.KeyMap.Assign(OtogeTrainer.Input.PlaybackAction.JumpBack, Key.Back);
+        await Press(Key.Back);
+        Check(lib.CurrentDirectoryId is null, "Backspace 를 동작 키로 지정해도 한 단계 위로");
+        shell.KeyMap.ResetToDefaults();
+        lib.CurrentDirectoryId = null;
+        await WaitUntil(() => lib.Directories.Count == 1);
 
         var clipCard = lib.Videos.First(v => v.Path == clip);
         await lib.MoveVideoAsync(clipCard.VideoId, iidxId);

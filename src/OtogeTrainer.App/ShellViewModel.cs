@@ -177,6 +177,7 @@ public sealed partial class ShellViewModel : ObservableObject
             if (await Player.OpenAsync(record) is { } error)
             {
                 // 열기에 실패하면 검은 화면에 두지 않고 라이브러리로 돌려보낸다.
+                IsFullscreen = false;
                 Screen = Screen.Library;
                 Notice = error;
 
@@ -192,6 +193,10 @@ public sealed partial class ShellViewModel : ObservableObject
         catch (IOException ex)
         {
             Notice = $"파일을 읽을 수 없습니다: {ex.Message}";
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Notice = $"파일을 읽을 권한이 없습니다.\n{path}";
         }
     }
 

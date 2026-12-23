@@ -72,6 +72,12 @@ public sealed class SqliteVideoLibrary(LibraryDatabase db, TimeProvider? clock =
         return existing!;
     }
 
+    public async Task<VideoRecord?> FindAsync(string fingerprint, CancellationToken ct = default)
+    {
+        await using var conn = await db.OpenAsync(ct);
+        return await QuerySingleAsync(conn, null, "WHERE fingerprint = $fp", ct, ("$fp", fingerprint));
+    }
+
     public async Task<VideoRecord?> GetAsync(long videoId, CancellationToken ct = default)
     {
         await using var conn = await db.OpenAsync(ct);

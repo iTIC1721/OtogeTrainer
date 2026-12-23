@@ -114,6 +114,7 @@ public sealed class MpvMediaEngine : IMediaEngine
 
     private void OnFileLoaded()
     {
+        _mpv.SeekLeadIn = SeekLeadInRules.For(_mpv.FileFormat, _mpv.ContainerFps);
         _loading?.TrySetResult();
         FileLoaded?.Invoke(this, EventArgs.Empty);
     }

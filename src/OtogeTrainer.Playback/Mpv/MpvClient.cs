@@ -260,6 +260,12 @@ public sealed class MpvClient : IDisposable
         set => SetProperty("audio-pitch-correction", value ? "yes" : "no");
     }
 
+    /// <summary>정확 시크가 목표보다 몇 초 앞에서부터 읽기 시작할지.</summary>
+    public double SeekLeadIn
+    {
+        set { var v = value; SetPropertyDouble("hr-seek-demuxer-offset", ref v); }
+    }
+
     public double? PlaybackTime => GetDouble("playback-time");
 
     /// <summary>시크 중이거나 재생을 다시 시작하는 중인가.</summary>
@@ -273,6 +279,8 @@ public sealed class MpvClient : IDisposable
     public string? CurrentVo => GetString("current-vo");
     public long? DisplayWidth => GetInt64("dwidth");
     public long? DisplayHeight => GetInt64("dheight");
+    /// <summary>컨테이너 이름. 예: mpegts</summary>
+    public string? FileFormat => GetString("file-format");
     public string? VideoCodec => GetString("video-codec");
     public string? MpvVersion => GetString("mpv-version");
     public long? DroppedFrames => GetInt64("frame-drop-count");

@@ -1,3 +1,7 @@
+using System.IO;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using OtogeTrainer.App.Settings;
 using Xunit;
 
 // SqliteConnection.ClearAllPools 가 프로세스 전체에 걸리므로 차례로 돌린다
@@ -43,6 +47,59 @@ public sealed class ShellViewModelTests
         Assert.True(app.Shell.IsLibraryScreen);
         Assert.Equal("열 수 없는 파일", app.Shell.Notice);
         Assert.Empty(await app.Videos.QueryAsync(new()));
+    });
+
+    [Fact]
+    public Task 전체화면에서_열리지_않는_파일을_열면_전체화면도_풀린다() => ShellFixture.RunAsync(async app =>
+    {
+        await app.Shell.OpenPathAsync(app.MakeVideo("a.mp4"));
+        app.Shell.IsFullscreen = true;
+
+        app.Engine.HoldLoads = true;
+        var open = app.Shell.OpenPathAsync(app.MakeVideo("bad.mp4"));
+        await ShellFixture.WaitUntil(() => app.Engine.Loaded.Count == 2);
+        app.Engine.FailLoad();
+        await open;
+
+        Assert.True(app.Shell.IsLibraryScreen);
+        Assert.False(app.Shell.IsFullscreen);
+    });
+
+    [Fact]
+    public Task 읽기_권한이_없는_파일은_안내만_하고_화면을_바꾸지_않는다() => ShellFixture.RunAsync(async app =>
+    {
+        var path = app.MakeVideo("denied.mp4");
+        var file = new FileInfo(path);
+        var deny = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ReadData, AccessControlType.Deny);
+        var security = file.GetAccessControl();
+        security.AddAccessRule(deny);
+        file.SetAccessControl(security);
+        try
+        {
+            await app.Shell.OpenPathAsync(path);
+        }
+        finally
+        {
+            security.RemoveAccessRule(deny);
+            file.SetAccessControl(security);
+        }
+
+        Assert.True(app.Shell.IsLibraryScreen);
+        Assert.Contains("권한", app.Shell.Notice);
+        Assert.Empty(app.Engine.Loaded);
+    });
+
+    [Fact]
+    public Task 설정의_프리셋에_null_이_있어도_나머지를_읽는다() => ShellFixture.RunAsync(app =>
+    {
+        File.WriteAllText(app.Paths.SettingsPath, """{"offsetPresets":[null,{"name":"캡처보드","offsetMs":33}],"audio":{"volume":40}}""");
+
+        var loaded = new SettingsStore(app.Paths.SettingsPath).Load(out var error);
+
+        Assert.Null(error);
+        Assert.Equal(40, loaded.Volume);
+        Assert.Equal(("캡처보드", 33), (loaded.OffsetPresets.Items.Single().Name, loaded.OffsetPresets.Items.Single().OffsetMs));
+        return Task.CompletedTask;
     });
 
     [Fact]

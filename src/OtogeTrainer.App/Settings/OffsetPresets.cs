@@ -52,7 +52,8 @@ public sealed class OffsetPresetList
     public static OffsetPresetList FromSerializable(IEnumerable<OffsetPresetSettings>? saved)
     {
         var list = new OffsetPresetList();
-        foreach (var item in (saved ?? []).Take(MaxCount))
+        // 손으로 고친 파일에는 null 항목이 있을 수 있다
+        foreach (var item in (saved ?? []).OfType<OffsetPresetSettings>().Take(MaxCount))
         {
             var preset = new OffsetPreset(NormalizeName(item.Name, list.Items.Count + 1), OffsetRules.Clamp(item.OffsetMs));
             list.Attach(preset);

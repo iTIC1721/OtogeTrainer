@@ -119,7 +119,12 @@ public partial class LibraryView : UserControl
     {
         if (e.Key != Key.Escape) return;
         if (DataContext is LibraryViewModel vm) vm.ClearFiltersCommand.Execute(null);
-        if (Window.GetWindow(this) is { } window) Keyboard.Focus(window);
+        if (Window.GetWindow(this) is { } window)
+        {
+            // 창에 포커스를 주면 WPF 가 창이 기억하는 요소(검색창)로 되돌려 놓는다. 그 기억부터 지운다.
+            FocusManager.SetFocusedElement(window, null);
+            Keyboard.Focus(window);
+        }
         e.Handled = true;
     }
 

@@ -693,5 +693,29 @@ internal sealed partial class SmokeTest
         var marks = list.Count == 1 ? await reopened.GetBookmarksAsync(list[0].Video.Id) : [];
         Check(list.Count == 1 && list[0].Video.AvOffsetMs == 33 && marks.Count == 2, "새 연결로 읽어도 동일",
               $"영상 {list.Count} · 오프셋 {list.FirstOrDefault()?.Video.AvOffsetMs} · 북마크 {marks.Count}");
+
+        // ── 8-2. 목차 없는 형식 ─────────────────────────────────────────
+        // TS 는 키프레임 목차가 없어 시크가 다음 키프레임으로 밀렸었다. 키프레임 간격이 긴 클립으로 본다.
+        Emit("");
+        Emit("8-2. TS 이동 위치 (FR-306)");
+        var ts = FindAsset("longgop_30.ts");
+        Check(ts is not null, "검증 클립 있음", ts is null ? "bash tools/make-test-clips.sh 를 다시 실행하세요" : "");
+        if (ts is null) return;
+
+        await shell.OpenPathAsync(ts);
+        await WaitUntil(() => player.HasVideo);
+        // 영상이 소리보다 0.02초 늦게 시작하는 클립이라, 딱 그 시각이 아니라 한 프레임 안에 드는지 본다
+        bool Near(double at) => Math.Abs(engine.Position.TotalSeconds - at) < 1 / 30.0;
+        foreach (var at in new[] { 20.0, 1.0, 13.0, 8.0 })
+        {
+            engine.SeekAbsolute(TimeSpan.FromSeconds(at));
+            await Task.Delay(100);
+            await WaitUntil(() => Near(at));
+            await Task.Delay(400);   // 시크 도중의 목표값을 읽은 것이 아닌지, 멈춘 뒤 다시 본다
+            Check(Near(at), $"{at:0}초로 이동", Timecode.Format(engine.Position));
+        }
+        player.StepFrame(-1);
+        await WaitUntil(() => engine.Position.TotalSeconds < 7.99);
+        Check(Near(8 - 1 / 30.0), "한 프레임 뒤로", Timecode.Format(engine.Position));
     }
 }

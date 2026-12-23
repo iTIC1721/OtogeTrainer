@@ -74,6 +74,9 @@ public interface IVideoLibrary
     Task<VideoRecord> OpenOrRegisterAsync(
         string path, string fingerprint, long fileSize, long? directoryForNew = null, CancellationToken ct = default);
 
+    /// <summary>지문으로 찾기만 한다. 등록도 경로 갱신도 하지 않는다.</summary>
+    Task<VideoRecord?> FindAsync(string fingerprint, CancellationToken ct = default);
+
     Task<VideoRecord?> GetAsync(long videoId, CancellationToken ct = default);
 
     /// <summary>한 번이라도 재생한 영상만, 최근 재생 순. (FR-102)</summary>

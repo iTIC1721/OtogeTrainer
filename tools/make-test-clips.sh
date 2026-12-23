@@ -47,6 +47,15 @@ make_frametest 60     60
 make_frametest 30     30
 make_frametest 59.94  5994
 
+# ── 키프레임 간격이 긴 TS ────────────────────────────────────────────────────
+# 녹화 프로그램 기본값(250프레임). TS 는 키프레임 목차가 없어 시크가 밀리기 쉽다.
+echo "생성 longgop_30.ts  (30fps, 키프레임 250프레임마다, 40초)"
+"$FFMPEG" -y -hide_banner -loglevel error \
+  -f lavfi -i "testsrc2=size=1280x720:rate=30" \
+  -f lavfi -i "sine=frequency=440:sample_rate=48000" \
+  -t 40 -c:v libx264 -preset veryfast -pix_fmt yuv420p -g 250 -keyint_min 250 -sc_threshold 0 -c:a aac -shortest \
+  "$OUT/longgop_30.ts"
+
 # ── §3.2 A/V 싱크 클립 ───────────────────────────────────────────────────────
 # 1초마다 1프레임 흰 플래시 + 같은 시점에 20ms 클릭음.
 # 오프셋 0 에서 플래시와 클릭이 동시에 느껴져야 한다.
