@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "P=python3; python3 -V >/dev/null 2>&1 || P=python; \"$P\" \"$CLAUDE_PROJECT_DIR/tools/check_docs.py\" --hook",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -41,3 +41,8 @@ tests/assets/
 *.swp
 Thumbs.db
 desktop.ini
+
+# ---- Claude Code / Python ----
+.claude/settings.local.json
+.claude/worktrees/
+__pycache__/
